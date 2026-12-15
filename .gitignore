@@ -1,0 +1,26 @@
+# Build outputs
+target/
+output/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cache files (corruptible by design)
+citygml_buildings_cache.json
