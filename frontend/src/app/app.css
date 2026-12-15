@@ -1,0 +1,345 @@
+/* Root app shell */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #0d1117;
+  color: #c9d1d9;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+/* Header */
+.header {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #161b22, #1c2333);
+  border-bottom: 1px solid #30363d;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+
+  top: 0;
+  width: 100%;
+  z-index: 3000;
+}
+
+@media (max-width: 600px) {
+  .header {
+    position: fixed;
+  }
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.logo-icon {
+  font-size: 26px;
+}
+
+.header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #f0f6fc;
+  letter-spacing: -0.3px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: #8b949e;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Main layout */
+.main-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0d1117;
+}
+
+.panel-left {
+  width: 400px;
+  min-width: 300px;
+  border-right: 1px solid #30363d;
+}
+
+.panel-middle {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+/* Charts panel — separate full section on mobile */
+.panel-charts {
+  display: none;
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  background: #0d1117;
+}
+
+/* Tab visibility helpers */
+.tab-visible {
+  display: flex !important;
+}
+
+.tab-hidden {
+  display: none !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
+}
+
+/* Responsive — mobile-first tweaks */
+
+@media (max-width: 820px) {
+  .header {
+    padding: 8px 14px;
+  }
+
+  .logo-icon {
+    font-size: 22px;
+  }
+
+  .header h1 {
+    font-size: 15px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .main-layout {
+    flex-direction: column;
+  }
+
+  /* Tablet sidebar — list + slim map strip below */
+  .panel-left {
+    width: 100%;
+    max-height: calc(100dvh - 80px);
+    border-right: none;
+    border-bottom: 1px solid #30363d;
+    animation: slideUp 0.2s ease-out;
+  }
+
+  /* Tablet map preview — slim strip at bottom, visible on 600-820px */
+  .tablet-map-preview {
+    display: block;
+    height: 140px;
+    flex-shrink: 0;
+    border-top: 1px solid #30363d;
+    overflow: hidden;
+  }
+
+  .tablet-map-preview leaflet-map-root,
+  .tablet-map-preview .leaflet-container {
+    width: 100%;
+    height: 140px;
+    border-radius: 0;
+  }
+
+  .panel-middle {
+    min-height: calc(100dvh - 80px);
+    flex: 1;
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  /* Charts panel — replaces map on mobile */
+  .panel-charts {
+    display: none !important;
+    min-height: calc(100dvh - 80px);
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 6px 10px;
+  }
+
+  .header-content {
+    gap: 8px;
+  }
+
+  .logo-icon {
+    font-size: 20px;
+  }
+
+  .header h1 {
+    font-size: 14px;
+  }
+
+  /* Hide tablet map preview on phones (use tabs instead) */
+  .tablet-map-preview {
+    display: none !important;
+  }
+
+  /* List panel — generous height so ≥3 items visible */
+  .panel-left {
+    max-height: calc(
+      100dvh - 260px
+    ); /* header ~48 + tab bar ~56 + margin = ~104px; leaves room for store list */
+    height: auto;
+    overflow-y: auto;
+    animation: phoneSlideUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .panel-middle {
+    min-height: calc(100dvh - 260px);
+    flex: 1;
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  /* Charts panel — full right side on mobile */
+  .panel-charts {
+    display: none !important;
+    min-height: calc(100dvh - 260px);
+  }
+
+  /* Bottom tab bar — glassmorphism + spring */
+  .phone-tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 3000;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    background: rgba(13, 17, 23, 0.85);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border-top: 1px solid rgba(48, 54, 61, 0.7);
+    padding: 6px 10px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .phone-tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: #8b949e;
+    font-size: 10px;
+    padding: 6px 16px;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    min-width: 72px;
+    touch-action: manipulation;
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .phone-tab-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at var(--x, 50%) var(--y, 50%),
+      rgba(88, 166, 255, 0.15),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .phone-tab-btn:hover::after {
+    opacity: 1;
+  }
+
+  .phone-tab-btn.active {
+    color: #58a6ff;
+    background: rgba(88, 166, 255, 0.12);
+    transform: scale(1.06);
+  }
+
+  .phone-tab-btn:active {
+    transform: scale(0.94);
+    transition-duration: 0.05s;
+  }
+
+  .phone-tab-btn:hover {
+    background: rgba(88, 166, 255, 0.05);
+    color: #c9d1d9;
+  }
+}
+
+/* Animations */
+@keyframes slideUp {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes phoneSlideUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

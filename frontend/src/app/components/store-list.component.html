@@ -1,0 +1,110 @@
+<!-- Top bar — charts + summary -->
+@if (!loading() && filteredStores().length > 0) {
+  <div class="list-footer">
+    <div class="footer-stats">
+      <span class="mini-val">{{ allStores().length }} </span><span class="mini-lbl">{{
+        'sidebar.stats.stores' | translate
+      }}</span>
+      <span class="mini-val" style="color: #58a6ff; font-weight: 600">{{
+        formatCurrency(allStoresRevenue())
+      }}</span>
+    </div>
+    <button class="list-footer-btn" (click)="onOpenCharts.emit()">
+      &#x1F4CA; {{ 'sidebar.chartsBtn' | translate }}
+    </button>
+  </div>
+}
+<!-- Filters + overview inline -->
+<div class="filters">
+  <input
+    type="text"
+    [placeholder]="'sidebar.searchPlaceholder' | translate"
+    [(ngModel)]="searchQuery"
+    class="search-input"
+  />
+  <select [(ngModel)]="selectedCategory" class="filter-select">
+    <option value="">{{ 'sidebar.allCategories' | translate }}</option>
+    @for (cat of uniqueCategories(); track cat.key) {
+      <option [value]="cat.key">{{ cat.label }}</option>
+    }
+  </select>
+</div>
+
+<!-- Compact overview bar — filters dynamically from visible stores -->
+@if (!loading() && filteredOverview()) {
+  <div class="overview-inline">
+    <span class="overview-stat-mini">
+      <span class="mini-val">{{ filteredOverview()!.total_stores }}</span>
+      <span class="mini-lbl">{{ 'sidebar.stats.stores' | translate }}</span>
+    </span>
+    <!-- <span class="overview-divider"></span> -->
+    <!-- <span class="overview-stat-mini">
+      <span class="mini-val">{{ filteredOverview()!.retail_count }}</span>
+      <span class="mini-lbl">Retail</span>
+    </span> -->
+    <span class="overview-divider"></span>
+    <span class="overview-stat-mini">
+      <span class="mini-val">{{
+        formatCurrency(filteredOverview()!.total_revenue_most_likely_eur)
+      }}</span>
+      <span class="mini-lbl">{{ 'sidebar.stats.totalRevenue' | translate }}</span>
+    </span>
+  </div>
+}
+
+<!-- Store list -->
+<div class="store-list-scroll">
+  @if (!loading()) {
+    <div class="store-count">{{ storeCountLabel() }}</div>
+  }
+  @for (item of filteredStores(); track item.store.id) {
+    <div
+      class="store-card"
+      [class.selected]="selectedStore()?.store.id === item.store.id"
+      (click)="onSelectStore(item)"
+      style="pointer-events: auto"
+    >
+      <div
+        class="store-icon-gradient"
+        [style.background-image]="getStoreGradient(item.store.category)"
+      >
+        <span>{{ getInitials(item.store.name) }}</span>
+      </div>
+      <div class="store-info">
+        <div class="store-name">{{ item.store.name || 'Unbekannt' }}</div>
+        @if (item.store.brand) {
+          <div class="store-brand">{{ item.store.brand }}</div>
+        }
+        <div class="store-category" [style.color]="getStoreAccent(item.store.category)">
+          {{
+            languageService.getCategoryLabel(
+              languageService.normalizeCategoryKey(item.store.category)
+            )
+          }}
+        </div>
+        @if (item.store.address) {
+          <div class="store-address">&#x1F4CD; {{ item.store.address }}</div>
+        }
+        <div class="store-estimates">
+          <span class="estimate-revenue">{{
+            formatCurrency(item.revenue?.annual_revenue_most_likely ?? 0)
+          }}</span>
+          @if (item.sales_area?.area_most_likely_m2) {
+            <span class="estimate-area"
+              >| {{ item.sales_area.area_most_likely_m2.toFixed(0) }} m²</span
+            >
+          }
+        </div>
+      </div>
+      <button
+        class="store-map-btn"
+        [title]="'sidebar.mapButtonTitle' | translate"
+        (click)="onMapFocus(item); $event.stopPropagation()"
+      >
+        &#x1F5FA;&#xFE0F;
+      </button>
+    </div>
+  } @empty {
+    <div class="no-stores">{{ 'sidebar.emptyState' | translate }}</div>
+  }
+</div>

@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Floorly</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside id="sidebar">
+        <div id="sidebar-header">
+          <h1>🏪 Hanau Flächenproduktivität</h1>
+          <p>Supermarkt &amp; Discounter Analyse · <span id="store-count">–</span> Märkte</p>
+        </div>
+        <input id="search-box" type="text" placeholder="Markt suchen..." />
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">Alle</button>
+          <button class="filter-btn" data-filter="supermarket">Supermärkte</button>
+          <button class="filter-btn" data-filter="discount">Discounter</button>
+          <button class="filter-btn" data-filter="organic">Bio</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="overview">Übersicht</button>
+          <button class="tab" data-tab="stores">Märkte</button>
+          <button class="tab" data-tab="detail">Details</button>
+          <button class="tab" data-tab="inspect">Daten</button>
+        </div>
+        <div id="tab-content"></div>
+      </aside>
+      <div id="map-container">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <script>
+      const API = 'http://localhost:9001/api';
+
+      // ── State ──
+      let allStores = [],
+        map,
+        markerLayer,
+        buildingLayer,
+        selectedStoreId = null,
+        currentTab = 'overview',
+        activeFilter = 'all';
+
+      // ── Init ──
+      async function init() {
+        await loadData();
+        initMap();
+        renderOverview();
+        setupTabs();
+        setupSearch();
+        setupFilters();
+      }
+
+      async function loadData() {
+        try {
+          const [storesRes, overviewRes] = await Promise.all([
+            fetch(API + '/stores'),
+            fetch(API + '/overview'),
+          ]);
+          const storesData = await storesRes.json();
+          allStores = storesData.stores || [];
+          document.getElementById('store-count').textContent = allStores.length;
+
+          if (currentTab === 'overview') renderOverview();
+          else if (currentTab === 'stores') renderStoreList();
+        } catch (e) {
+          document.getElementById('tab-content').innerHTML =
+            '<div class="loading"><p>Backend nicht erreichbar unter <code>' +
+            API +
+            '</code></p><p style="font-size:12px;margin-top:8px">Starte mit: start.ps1</p></div>';
+        }
+      }
+
+      // ── Map ──
+      function initMap() {
+        map = L.map('map').setView([50.134, 8.913], 13);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '© OpenStreetMap © CARTO',
+          maxZoom: 19,
+        }).addTo(map);
+
+        fetch(API + '/map/geojson')
+          .then((r) => r.json())
+          .then((data) => {
+            markerLayer = L.layerGroup().addTo(map);
+            buildingLayer = L.layerGroup().addTo(map);
+
+            data.features.forEach((f) => {
+              const props = f.properties;
+              if (f.geometry.type === 'Polygon') {
+                // Backend sends GeoJSON [lon, lat] — map-view flips to Leaflet below
+                L.polygon(f.geometry.coordinates[0], {
+                  color: '#3b82f6',
+                  weight: 1.5,
+                  fillColor: '#3b82f6',
+                  fillOpacity: 0.15,
+                })
+                  .bindTooltip(props.name || props.id, { sticky: true })
+                  .addTo(buildingLayer);
+              } else if (f.geometry.type === 'Point') {
+                const color = props.confidence_color || '#6b7280';
+                const confClass = `confidence-${props.confidence}`;
+                const circle = L.circleMarker(
+                  [f.geometry.coordinates[1], f.geometry.coordinates[0]],
+                  {
+                    radius: 7,
+                    fillColor: color,
+                    fillOpacity: 0.9,
+                    color: '#fff',
+                    weight: 2,
+                  },
+                )
+                  .bindTooltip(
+                    `<b>${props.name}</b><br/>${props.brand || ''}<br/>${props.address || ''}`,
+                    { sticky: true },
+                  )
+                  .on('click', () => showStoreDetail(props.name));
+                circle.confidenceClass = confClass;
+                circle.addTo(markerLayer);
+              }
+            });
+          })
+          .catch(() => {});
+      }
+
+      function filterMapMarkers() {
+        if (!markerLayer) return;
+        markerLayer.clearLayers();
+        fetch(API + '/map/geojson')
+          .then((r) => r.json())
+          .then((data) => {
+            data.features.forEach((f) => {
+              if (f.geometry.type === 'Point') {
+                const props = f.properties;
+                if (activeFilter !== 'all' && props.category !== activeFilter) return;
+                const color = props.confidence_color || '#6b7280';
+                L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
+                  radius: 7,
+                  fillColor: color,
+                  fillOpacity: 0.9,
+                  color: '#fff',
+                  weight: 2,
+                })
+                  .bindTooltip(`<b>${props.name}</b><br/>${props.brand || ''}`)
+                  .addTo(markerLayer);
+              }
+            });
+          })
+          .catch(() => {});
+      }
+
+      // ── Overview Tab ──
+      function renderOverview() {
+        fetch(API + '/overview')
+          .then((r) => r.json())
+          .then((d) => {
+            const content = document.getElementById('tab-content');
+            content.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Märkte gesamt</div><div class="stat-value blue">${d.total_stores}</div></div>
+        <div class="stat-card"><div class="stat-label">Supermärkte</div><div class="stat-value green">${d.supermarkets}</div></div>
+        <div class="stat-card"><div class="stat-label">Discounter</div><div class="stat-value yellow">${d.discounters}</div></div>
+        <div class="stat-card"><div class="stat-label">Bestätigte Zuordnung</div><div class="stat-value green">${d.verified_associations}</div></div>
+        <div class="stat-card"><div class="stat-label">Gesch. Verkaufsfläche</div><div class="stat-value blue">${(d.total_sales_area_m2 / 1000).toFixed(1)}k m²</div></div>
+        <div class="stat-card"><div class="stat-label">Ø Umsatz/m²/Jahr</div><div class="stat-value green">€${Math.round(d.avg_productivity_per_sqm).toLocaleString('de-DE')}</div></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-title">Umsatzspanne (geschätzt)</div>
+        <div class="detail-row"><span class="detail-label">Minimum</span><span class="detail-val">€${d.total_revenue_min_eur.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span></div>
+        <div class="detail-row"><span class="detail-label">Maximum</span><span class="detail-val">€${d.total_revenue_max_eur.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span></div>
+      </div>
+    `;
+          })
+          .catch(() => {});
+      }
+
+      // ── Stores Tab ──
+      function renderStoreList(filter = 'all', search = '') {
+        let stores = allStores;
+        if (activeFilter !== 'all')
+          stores = stores.filter((s) => s.store.category === activeFilter);
+        if (search)
+          stores = stores.filter((s) =>
+            (s.store.name + ' ' + (s.store.brand || ''))
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+          );
+
+        const content = document.getElementById('tab-content');
+        if (!stores.length) {
+          content.innerHTML = '<div class="loading">Keine Märkte gefunden</div>';
+          return;
+        }
+
+        content.innerHTML = stores
+          .map(
+            (s) => `
+    <div class="store-card ${selectedStoreId === s.store.id ? 'selected' : ''}" onclick="selectStore('${s.store.id}')">
+      <div class="store-name">${s.store.name}</div>
+      <div class="store-brand">${s.store.brand || s.store.operator || ''}</div>
+      <div style="margin-top:4px">
+        <span class="confidence-badge ${getConfClass(s.store)}">${s.store.association_confidence || 'none'}</span>
+      </div>
+      <div class="store-meta">
+        <span>📐 ${(s.sales_area?.area_most_likely_m2 || 0).toFixed(0)} m²</span>
+        <span>💰 €${Math.round(s.revenue?.annual_revenue_most_likely || 0).toLocaleString('de-DE')}</span>
+      </div>
+    </div>
+  `,
+          )
+          .join('');
+      }
+
+      function getConfClass(s) {
+        const c = (s.association_confidence || 'none').toLowerCase();
+        if (['verified', 'high'].includes(c)) return 'confidence-high';
+        if (c === 'medium') return 'confidence-medium';
+        return 'confidence-low';
+      }
+
+      // ── Detail Tab ──
+      function showStoreDetail(storeId) {
+        const store = allStores.find((s) => s.store.id === storeId);
+        if (!store) return;
+        selectedStoreId = storeId;
+        renderOverview(); // refresh list highlights
+
+        const s = store.store,
+          sa = store.sales_area,
+          rv = store.revenue;
+        const bld = store.building || {};
+        const pct =
+          sa.area_most_likely_m2 > 0
+            ? Math.min(
+                100,
+                (sa.area_most_likely_m2 / (sa.footprint_area_m2 * sa.estimated_floors)) * 100,
+              )
+            : 0;
+
+        document.getElementById('tab-content').innerHTML = `
+    <div class="detail-section">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">${s.name}</div>
+      ${s.brand ? '<div style="color:var(--accent2)">' + s.brand + '</div>' : ''}
+      ${s.operator ? '<div style="color:var(--text2);font-size:12px">Operator: ' + s.operator + '</div>' : ''}
+    </div>
+    <div class="detail-section">
+      <div class="detail-title">Standort</div>
+      <table class="info-table">
+        <tr><td>${s.address || s.postcode + (s.street ? ' ' + s.street : '') || '-'}</td></tr>
+        <tr><td>${s.lat?.toFixed(6)}, ${s.lon?.toFixed(6)}</td></tr>
+      </table>
+    </div>
+    <div class="detail-section">
+      <div class="detail-title">Gebäude</div>
+      <table class="info-table">
+        <tr><td class="detail-label">ID</td><td class="detail-val">${bld.id || '–'}</td></tr>
+        <tr><td class="detail-label">Grundrissfläche</td><td class="detail-val">${sa.footprint_area_m2?.toFixed(1) || '–'} m²</td></tr>
+        <tr><td class="detail-label">Geschosse</td><td class="detail-val">${sa.estimated_floors || '–'}</td></tr>
+        <tr><td class="detail-label">LoD2 Höhe</td><td class="detail-val">${bld.height_lo_d2 ? bld.height_lo_d2.toFixed(1) + ' m' : sa.floor_height_used_m ? sa.floor_height_used_m.toFixed(1) + ' m (geschätzt)' : '–'}</td></tr>
+        <tr><td class="detail-label">Dachform</td><td class="detail-val">${bld.roof_type || '–'}</td></tr>
+      </table>
+    </div>
+    <div class="detail-section">
+      <div class="detail-title">Verkaufsfläche (geschätzt)</div>
+      <table class="info-table">
+        <tr><td class="detail-label">Bruttogeschossfläche</td><td class="detail-val">${sa.gross_floor_area_m2?.toFixed(0) || '–'} m²</td></tr>
+        <tr><td class="detail-label">Einzelhandelsfaktor</td><td class="detail-val">${(sa.retail_factor * 100).toFixed(0)}% (${sa.retail_format})</td></tr>
+        <tr><td class="detail-label">Gesch. Verkaufsfläche</td><td class="detail-val" style="font-size:16px;color:var(--accent2)">${sa.area_most_likely_m2?.toFixed(1) || '–'} m²</td></tr>
+      </table>
+      <div class="bar"><div class="bar-fill" style="width:${pct}%;background:var(--accent)"></div></div>
+      <div style="font-size:10px;color:var(--text2);margin-top:4px">Min: ${sa.area_min_m2?.toFixed(0)} m² · Max: ${sa.area_max_m2?.toFixed(0)} m²</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-title">Umsatz (geschätzt)</div>
+      <table class="info-table">
+        <tr><td class="detail-label">Umsatz/m²/Jahr</td><td class="detail-val">€${rv?.productivity_per_sqm?.toLocaleString('de-DE') || '–'}</td></tr>
+        <tr><td class="detail-label">Gesamt (Min)</td><td class="detail-val" style="color:var(--green)">€${rv?.annual_revenue_min?.toLocaleString('de-DE', { maximumFractionDigits: 0 }) || '–'}</td></tr>
+        <tr><td class="detail-label">Gesamt (geschätzt)</td><td class="detail-val" style="font-size:15px;color:var(--accent2)">€${rv?.annual_revenue_most_likely?.toLocaleString('de-DE', { maximumFractionDigits: 0 }) || '–'}</td></tr>
+        <tr><td class="detail-label">Gesamt (Max)</td><td class="detail-val" style="color:var(--yellow)">€${rv?.annual_revenue_max?.toLocaleString('de-DE', { maximumFractionDigits: 0 }) || '–'}</td></tr>
+      </table>
+    </div>
+    <div class="detail-section">
+      <div class="detail-title">Methodik</div>
+      <div class="explanation">${sa.explanation || rv?.explanation || ''}</div>
+    </div>
+  `;
+      }
+
+      function selectStore(id) {
+        showStoreDetail(id);
+        switchTab('detail');
+      }
+
+      // ── Inspection Tab ──
+      async function renderInspection() {
+        const content = document.getElementById('tab-content');
+        content.innerHTML =
+          '<div class="loading"><div class="spinner"></div>Daten werden geladen...</div>';
+        try {
+          const [inspectRes, datasetRes] = await Promise.all([
+            fetch(API + '/datasets/inspect'),
+            fetch(API + '/datasets'),
+          ]);
+          const insp = await inspectRes.json();
+          const ds = await datasetRes.json();
+
+          let html = `<div class="detail-title">Datenquellen-Inspektion</div>`;
+          html += '<table class="info-table">';
+          html += `<tr><td class="detail-label">OSM Märkte</td><td class="detail-val">${insp.osm_store_count}</td></tr>`;
+          html += `<tr><td class="detail-label">Geschäftsformen</td><td class="detail-val">${Object.entries(
+            insp.store_format_breakdown || {},
+          )
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(', ')}</td></tr>`;
+          html += `<tr><td class="detail-label">Verarbeitet am</td><td class="detail-val">${insp.processed_at}</td></tr>`;
+          html += '</table>';
+
+          html += '<div class="detail-title" style="margin-top:14px">CityGML (LoD2)</div>';
+          const gml = insp.datasets?.citygml || {};
+          html += `<table class="info-table">`;
+          for (const [k, v] of Object.entries(gml)) {
+            html += `<tr><td class="detail-label">${k}</td><td class="detail-val">${v}</td></tr>`;
+          }
+          html += `</table>`;
+
+          html +=
+            '<div class="detail-title" style="margin-top:14px">DOM1 (Digitales Oberflächensmodell)</div>';
+          const dom1 = insp.datasets?.dom1 || {};
+          html += `<table class="info-table">`;
+          for (const [k, v] of Object.entries(dom1)) {
+            html += `<tr><td class="detail-label">${k}</td><td class="detail-val">${JSON.stringify(v).replace(/"/g, '')}</td></tr>`;
+          }
+          html += `</table>`;
+
+          html +=
+            '<div class="detail-title" style="margin-top:14px">DGM1 (Digitales Geländemodell)</div>';
+          const dgm1 = insp.datasets?.dgm1 || {};
+          html += `<table class="info-table">`;
+          for (const [k, v] of Object.entries(dgm1)) {
+            html += `<tr><td class="detail-label">${k}</td><td class="detail-val">${JSON.stringify(v).replace(/"/g, '')}</td></tr>`;
+          }
+          html += `</table>`;
+
+          content.innerHTML = html;
+        } catch (e) {
+          content.innerHTML =
+            '<div class="loading">Daten können nicht geladen werden.<br/>' + e.message + '</div>';
+        }
+      }
+
+      // ── Tabs ──
+      function setupTabs() {
+        document.querySelectorAll('.tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+      }
+      function switchTab(tab) {
+        currentTab = tab;
+        document
+          .querySelectorAll('.tab')
+          .forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        document.getElementById('search-box').style.display = tab === 'stores' ? 'block' : 'none';
+
+        if (tab === 'overview') renderOverview();
+        else if (tab === 'stores') {
+          allStores.length || loadData();
+          renderStoreList();
+        } else if (tab === 'detail') {
+          selectedStoreId && showStoreDetail(selectedStoreId);
+        } else if (tab === 'inspect') renderInspection();
+      }
+
+      // ── Search ──
+      function setupSearch() {
+        const box = document.getElementById('search-box');
+        box.style.display = 'none';
+        box.addEventListener('input', () => {
+          if (currentTab === 'stores') renderStoreList(activeFilter, box.value);
+        });
+      }
+
+      // ── Filters ──
+      function setupFilters() {
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            filterMapMarkers();
+            if (currentTab === 'stores') renderStoreList();
+          });
+        });
+      }
+
+      // ── Start ──
+      init();
+    </script>
+  </body>
+</html>

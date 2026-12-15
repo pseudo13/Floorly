@@ -1,0 +1,52 @@
+<!-- Loading overlay -->
+@if (showLoading) {
+<div class="loading-overlay">
+  <div class="loading-ring-container">
+    <svg class="loading-ring" viewBox="0 0 52 52">
+      <circle class="ring-bg" cx="26" cy="26" r="24" />
+      <circle
+        class="ring-progress"
+        cx="26"
+        cy="26"
+        r="24"
+        [attr.stroke-dasharray]="150.8"
+        [attr.stroke-dashoffset]="150.8 - (150.8 * loadingProgress()) / 100"
+      />
+    </svg>
+    <span class="loading-text">{{ displayProgress }}%</span>
+  </div>
+</div>
+}
+
+<!-- Layer controls -->
+<div class="layer-controls">
+  <button class="layer-toggle-btn" [class.active]="showStores()" (click)="toggleStores()" style="margin-left: 40px;">
+    &#x1F3E2; {{ layerLabel() }}
+  </button>
+  <button class="layer-toggle-btn" [class.active]="showBuildings()" (click)="toggleBuildings()">
+    &#x1F3D6; {{ 'map.layers.buildings' | translate }}
+  </button>
+</div>
+
+<!-- Legend -->
+<div class="map-legend">
+  <span class="legend-title">{{ 'map.legend.title' | translate }}</span>
+  <span class="legend-row"
+    ><span class="legend-swatch" style="background: #ffd93d"></span> {{ 'map.legend.discount' | translate }}</span
+  >
+  <span class="legend-row"
+    ><span class="legend-swatch" style="background: #6bcb77"></span> {{ 'map.legend.supermarkt' | translate }}</span
+  >
+  <span class="legend-row"
+    ><span class="legend-swatch" style="background: #4d96ff"></span> {{ 'map.legend.other' | translate }}</span
+  >
+  <span class="legend-row"
+    ><span
+      class="legend-swatch"
+      style="background: rgba(148, 163, 184, 0.25); border: 1px solid #94a3b8"
+    ></span>
+    {{ 'map.legend.building' | translate }}</span
+  >
+</div>
+
+<div #mapContainerRef class="map-container"></div>

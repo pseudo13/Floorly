@@ -1,0 +1,260 @@
+@if (store()) {
+  <div class="floating-detail">
+    <!-- Header -->
+    <div class="detail-header-float">
+      <span
+        class="detail-icon-gradient"
+        [style.background-image]="getStoreGradient(store()!.store.category)"
+      >
+        {{ getInitials(store()!.store.name) }}
+      </span>
+      <div>
+        <h3>{{ store()!.store.name }}</h3>
+        @if (store()!.store.brand) {
+          <p class="detail-brand-float">{{ store()!.store.brand }}</p>
+        }
+        @if (store()!.store.address) {
+          <p class="detail-address-float">&#x1F4CD; {{ store()!.store.address }}</p>
+        }
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="detail-tabs">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'uebersicht'"
+        (click)="activeTab.set('uebersicht')"
+      >
+        &#x1F4CB; {{ 'detail.tabs.overview' | translate }}
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'berechnung'"
+        (click)="activeTab.set('berechnung')"
+      >
+        &#x1F9E0; {{ 'detail.tabs.calculation' | translate }}
+      </button>
+    </div>
+
+    <!-- Tab content: Uebersicht -->
+    @if (activeTab() === 'uebersicht') {
+      <!-- Footprint SVG -->
+      @if (building(); as b) {
+        @if (b.footprint && b.footprint.length > 0) {
+          <app-footprint-svg
+            [coordinates]="b.footprint"
+            [buildingAreaM2]="b.area_m2 || salesArea().footprint_area_m2"
+          />
+        }
+      }
+
+      <!-- Umsatz -->
+      @if (store()!.revenue) {
+        <div class="detail-section-float">
+          <h4 class="section-title-float">&#x1F4B0; {{ 'detail.sections.revenue' | translate }}</h4>
+          <div class="detail-grid-float">
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.revenue.min' | translate }}</span>
+              <span class="detail-value">{{
+                formatCurrency(store()!.revenue.annual_revenue_min)
+              }}</span>
+            </div>
+            <div class="detail-item-float highlight">
+              <span class="detail-label">{{ 'detail.revenue.mostLikely' | translate }}</span>
+              <span class="detail-value" style="color: #ffd93d; font-size: 16px">
+                {{ formatCurrency(store()!.revenue.annual_revenue_most_likely) }}
+              </span>
+            </div>
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.revenue.max' | translate }}</span>
+              <span class="detail-value" style="color: #6bcb77">
+                {{ formatCurrency(store()!.revenue.annual_revenue_max) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Verkaufsflaeche -->
+      @if (store()!.sales_area) {
+        <div class="detail-section-float">
+          <h4 class="section-title-float">
+            &#x1F4CB; {{ 'detail.sections.salesArea' | translate }}
+          </h4>
+          <div class="detail-grid-float">
+            <div class="detail-item-float highlight">
+              <span class="detail-label">{{ 'detail.salesArea.netto' | translate }}</span>
+              <span class="detail-value">{{ formatArea(salesArea().area_most_likely_m2) }}</span>
+            </div>
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.salesArea.bgf' | translate }}</span>
+              <span class="detail-value">{{ formatArea(salesArea().gross_floor_area_m2) }}</span>
+            </div>
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.salesArea.footprint' | translate }}</span>
+              <span class="detail-value">{{ formatArea(salesArea().footprint_area_m2) }}</span>
+            </div>
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.salesArea.retailFactor' | translate }}</span>
+              <span class="detail-value">{{ (salesArea().retail_factor * 100).toFixed(0) }}%</span>
+            </div>
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.salesArea.floors' | translate }}</span>
+              <span class="detail-value">{{ salesArea().estimated_floors }}</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Gebaeude -->
+      @if (building()?.id) {
+        <div class="detail-section-float">
+          <h4 class="section-title-float">
+            &#x1F3E0; {{ 'detail.sections.building' | translate }}
+          </h4>
+          <div class="detail-grid-float">
+            <div class="detail-item-float">
+              <span class="detail-label">{{ 'detail.building.id' | translate }}</span>
+              <span class="detail-value">{{ building()!.id }}</span>
+            </div>
+            @if (building()?.height_lo_d2) {
+              <div class="detail-item-float">
+                <span class="detail-label">{{ 'detail.building.height' | translate }}</span>
+                <span class="detail-value">{{ (building()!.height_lo_d2 ?? 0).toFixed(1) }}m</span>
+              </div>
+            }
+            @if (building()?.roof_type) {
+              <div class="detail-item-float">
+                <span class="detail-label">{{ 'detail.building.roofType' | translate }}</span>
+                <span class="detail-value">{{ building()!.roof_type ?? '' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <!-- Tab content: Berechnung -->
+    @if (activeTab() === 'berechnung') {
+      @if (store()!.sales_area && store()!.revenue) {
+        <div class="calc-section">
+          <!-- Overview formula card -->
+          <div class="calc-overview">
+            <h4 class="section-title-float">&#x1F4D6; {{ 'detail.calc.model' | translate }}</h4>
+            <div class="calc-formula-block">
+              <div class="formula-line">
+                <span class="formula-Var">{{ 'detail.calc.formulas.0' | translate }}</span>
+                <span class="formula-val">{{ formatArea(salesArea().footprint_area_m2) }}</span>
+              </div>
+              <div class="formula-arrow">&#x2193; {{ 'detail.calc.arrows.0' | translate }}</div>
+              <div class="formula-line">
+                <span class="formula-Var">{{ 'detail.calc.formulas.1' | translate }}</span>
+                <span class="formula-val">{{ formatArea(salesArea().gross_floor_area_m2) }}</span>
+              </div>
+              <div class="formula-arrow">&#x2193; {{ 'detail.calc.arrows.1' | translate }}</div>
+              <div class="formula-line">
+                <span class="formula-Var">{{ 'detail.calc.formulas.2' | translate }}</span>
+                <span class="formula-val">{{ formatArea(salesArea().area_most_likely_m2) }}</span>
+              </div>
+              <div class="formula-arrow">&#x2193; {{ 'detail.calc.arrows.2' | translate }}</div>
+              <div class="formula-line formula-highlight">
+                <span class="formula-Var">{{ 'detail.calc.formulas.3' | translate }}</span>
+                <span class="formula-val">{{
+                  formatCurrency(store()!.revenue.annual_revenue_most_likely)
+                }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed steps -->
+          <h4 class="section-title-float" style="margin-top: 20px">
+            &#x1F522; {{ 'detail.calc.detailed' | translate }}
+          </h4>
+
+          <!-- Step 1 -->
+          <div class="calc-step">
+            <div class="calc-step-header">
+              <span class="step-num">1.</span> {{ 'detail.calc.steps.titles.0' | translate }}
+            </div>
+            <div class="calc-source">{{ 'detail.calc.steps.sources.0' | translate }}</div>
+            <div class="calc-formula-inline">
+              {{ formatArea(salesArea().footprint_area_m2) }}
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="calc-step">
+            <div class="calc-step-header">
+              <span class="step-num">2.</span> {{ 'detail.calc.steps.titles.1' | translate }}
+            </div>
+            <div class="calc-source">{{ 'detail.calc.steps.sources.1' | translate }}</div>
+            <div class="calc-formula-inline">
+              {{ formatArea(salesArea().footprint_area_m2) }} ({{
+                'detail.salesArea.footprint' | translate
+              }}) x {{ salesArea().estimated_floors }} ({{ 'detail.salesArea.floors' | translate }})
+              = {{ formatArea(salesArea().gross_floor_area_m2) }} ({{
+                'detail.salesArea.bgf' | translate
+              }})
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="calc-step">
+            <div class="calc-step-header">
+              <span class="step-num">3.</span> {{ 'detail.calc.steps.titles.2' | translate }}
+            </div>
+            <div class="calc-source">{{ 'detail.calc.steps.sources.2' | translate }}</div>
+            <div class="calc-formula-inline">
+              {{ formatArea(salesArea().gross_floor_area_m2) }} ({{
+                'detail.salesArea.bgf' | translate
+              }}) x {{ salesArea().retail_factor.toFixed(2) }} ({{
+                languageService.getCategoryLabel(
+                  languageService.mapRetailFormatToCategory(salesArea().retail_format)
+                )
+              }}: {{ (salesArea().retail_factor * 100).toFixed(0) }}%) =
+              {{ formatArea(salesArea().area_most_likely_m2) }} ({{
+                'detail.salesArea.netto' | translate
+              }})
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="calc-step">
+            <div class="calc-step-header">
+              <span class="step-num">4.</span> {{ 'detail.calc.steps.titles.3' | translate }}
+            </div>
+            <div class="calc-source">{{ 'detail.calc.steps.sources.3' | translate }}</div>
+            <div class="calc-formula-inline">
+              {{ formatArea(salesArea().area_most_likely_m2) }} ({{
+                'detail.salesArea.netto' | translate
+              }}) x €{{ revenuePerSqm() }}/m² =
+              {{ formatCurrency(store()!.revenue.annual_revenue_most_likely) }}/ Jahr
+            </div>
+          </div>
+
+          <!-- Revenue range -->
+          <div class="calc-step">
+            <div class="calc-step-header">
+              <span class="step-num">5.</span> {{ 'detail.calc.steps.titles.4' | translate }}
+            </div>
+            <div class="calc-source">{{ 'detail.calc.steps.sources.4' | translate }}</div>
+            <div class="calc-formula-inline" style="font-size: 14px">
+              {{ formatCurrency(store()!.revenue.annual_revenue_min) }} (70%) &nbsp;&mdash;&nbsp;
+              {{ formatCurrency(store()!.revenue.annual_revenue_most_likely) }} (100%)
+              &nbsp;&mdash;&nbsp; {{ formatCurrency(store()!.revenue.annual_revenue_max) }} (130%)
+            </div>
+          </div>
+
+          <!-- Explanation -->
+          @if (salesArea().explanation) {
+            <div class="calc-explanation">{{ salesArea().explanation }}</div>
+          }
+          @if (revenue().explanation) {
+            <div class="calc-explanation" style="margin-top: 8px">{{ revenue().explanation }}</div>
+          }
+        </div>
+      }
+    }
+  </div>
+}

@@ -1,0 +1,17 @@
+{
+  "name": "hanau-retail-analysis",
+  "version": "0.1.0",
+  "description": "Estimates sales area and revenue per square meter for supermarkets/discounters in Hanau, Germany.",
+  "scripts": {
+    "start": "npm run dev:all",
+    "dev:all": "concurrently --kill-others-on-fail --names backend,frontend -p \"{name}\" \"cd backend && mvn liberty:run\" \"cd frontend && npm start\"",
+    "dev:backend": "cd backend && mvn liberty:run",
+    "dev:frontend": "cd frontend && npm start",
+    "build:backend": "cd backend && mvn clean package -DskipTests",
+    "build:frontend": "cd frontend && npm run build -- --configuration production",
+    "build:all": "npm run build:backend && npm run build:frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

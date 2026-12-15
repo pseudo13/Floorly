@@ -1,0 +1,158 @@
+{
+  "header": {
+    "title": "Floorly",
+    "subtitle": "Ước tính Doanh thu Bất động sản Thương mại bằng Dữ liệu GIS"
+  },
+  "sidebar": {
+    "searchPlaceholder": "Tìm tên, thương hiệu, địa chỉ...",
+    "allCategories": "Tất cả danh mục",
+    "discount": "Giá rẻ",
+    "supermarkt": "Siêu thị",
+    "grosshandel": "Sàn buôn",
+    "stats": {
+      "stores": "Cửa hàng",
+      "supermarkets": "Siêu thị",
+      "discounters": "Cửa hàng giá rẻ",
+      "totalRevenue": "Tổng doanh thu"
+    },
+    "storeCount": "{{count}} cửa hàng",
+    "emptyState": "Trước tiên, hãy chọn cửa hàng.",
+    "filteredLabel": "Đã lọc",
+    "ofLabel": "trên",
+    "totalLabel": "Tổng cộng",
+    "mapButtonTitle": "Phóng to trên bản đồ",
+    "chartsBtn": "Xem biểu đồ",
+    "tabList": "Danh sách",
+    "tabMap": "Bản đồ",
+    "tabCharts": "Biểu đồ"
+  },
+  "map": {
+    "layers": {
+      "shops": "Cửa hàng {count}",
+      "buildings": "Lớp thành phố"
+    },
+    "legend": {
+      "title": "Chú thích",
+      "discount": "Giá rẻ",
+      "supermarkt": "Siêu thị",
+      "other": "Bán lẻ khác",
+      "building": "Lớp thành phố"
+    }
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Tổng quan",
+      "calculation": "Tính toán"
+    },
+    "sections": {
+      "revenue": "Doanh thu",
+      "salesArea": "Diện tích bán hàng",
+      "building": "Tòa nhà",
+      "floorplan": "Sơ đồ mặt bằng"
+    },
+    "revenue": {
+      "min": "Thấp nhất (70%)",
+      "mostLikely": "Khả dĩ nhất",
+      "max": "Cao nhất (130%)"
+    },
+    "salesArea": {
+      "netto": "Diện tích bán hàng (Net)",
+      "bgf": "Tổng diện tích sàn",
+      "footprint": "Diện tích nền",
+      "retailFactor": "Hệ số bán lẻ",
+      "floors": "Số tầng"
+    },
+    "building": {
+      "id": "ID",
+      "height": "Chiều cao",
+      "roofType": "Loại mái"
+    },
+    "calc": {
+      "model": "Mô hình tính toán",
+      "detailed": "Tính toán chi tiết",
+      "formulas": [
+        "Diện tích nền",
+        "Tổng diện tích sàn (GFA)",
+        "Diện tích bán hàng (Net)",
+        "Doanh thu hàng năm"
+      ],
+      "arrows": [
+        "× Số tầng",
+        "× Hệ số bán lẻ",
+        "× Chuẩn ngành"
+      ],
+      "steps": {
+        "titles": [
+          "1. Diện tích nền của tòa nhà",
+          "2. Tổng diện tích sàn (GFA)",
+          "3. Diện tích bán hàng — Hệ số bán lẻ",
+          "4. Doanh thu trên m² — Chuẩn ngành",
+          "5. Khoảng doanh thu (Không chắc chắn)"
+        ],
+        "sources": [
+          "Nguồn: Dữ liệu tòa nhà CityGML (LoD2) — tính diện tích đa giác",
+          "Nguồn: Chiều cao tòa nhà từ CityGML / 3,5m mỗi tầng",
+          "Nguồn: Hệ số chuyển đổi theo ngành (% GFA được tính là diện tích bán hàng)",
+          "Nguồn: Chuẩn ngành (Siêu thị/Edeka/Rewe ~4200, Giá rẻ/Aldi-Lidl ~3500, Bán buôn ~1800, Thực phẩm cao cấp ~3200 EUR/m²/năm)",
+          "Nguồn: Min/Max dựa trên ±30% độ lệch từ ước tính khả dĩ nhất"
+        ]
+      },
+      "revenueRange": "70%"
+    }
+  },
+  "chart": {
+    "title": "Biểu đồ — {{count}} cửa hàng đã lọc",
+    "filterCategory": "Lọc theo danh mục:",
+    "compareShop": "Cửa hàng so sánh:",
+    "allCategories": "Tất cả danh mục",
+    "none": "Không có",
+    "reset": "↺ Đặt lại",
+    "loading": "Đang tải biểu đồ…",
+    "compare": {
+      "title": "Phân tích tương thích: {name}",
+      "totalStores": "Tổng số cửa hàng",
+      "yourArea": "Diện tích của bạn (ước tính)",
+      "shopsInArea": "Cửa hàng trong diện tích của bạn",
+      "totalRevenue": "Tổng doanh thu tất cả cửa hàng",
+      "compareRevenue": "Doanh thu cửa hàng so sánh",
+      "avgRevenue": "Doanh thu trung bình mỗi cửa hàng",
+      "shopSingular": "Cửa hàng",
+      "shopPlural": "Cửa hàng"
+    }
+  },
+  "mapPopups": {
+    "revenue": "Doanh thu",
+    "area": "Diện tích",
+    "building": "Tòa nhà"
+  },
+  "footprint": {
+    "label": "Sơ đồ mặt bằng",
+    "fallback": "Không có sơ đồ mặt bằng."
+  },
+  "categories": {
+    "discount": "Giá rẻ",
+    "supermarket": "Siêu thị",
+    "grosshandel": "Sàn buôn",
+    "einkauf": "Cửa hàng tiện lợi",
+    "feinkost": "Thực phẩm cao cấp",
+    "convenience": "Cửa hàng tiện lợi",
+    "wholesale": "Sàn buôn"
+  },
+  "language": {
+    "en": "Tiếng Anh",
+    "de": "Tiếng Đức",
+    "vi": "Tiếng Việt"
+  },
+  "dashboard": {
+    "totalStores": "Tổng cửa hàng",
+    "totalRevenue": "Tổng doanh thu",
+    "retailCount": "Nhà bán lẻ",
+    "avgRevenue": "Doanh thu TB / cửa hàng",
+    "categoryBreakdown": "Danh mục",
+    "stores": "cửa hàng",
+    "topStores": "Cửa hàng top theo doanh thu",
+    "top10Stores": "Top 10 cửa hàng",
+    "categoryRevenue": "Doanh thu theo danh mục",
+    "rentArea": "Diện tích vs. Doanh thu"
+  }
+}

@@ -1,0 +1,519 @@
+:host {
+  height: 100%;
+}
+
+.dashboard-panel {
+  padding: 16px;
+  overflow-y: auto;
+  height: 100%;
+}
+
+/* ── Filter controls — 2 stacked rows, mobile-app style ───────── */
+
+.filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 14px;
+  padding: 6px 10px;
+}
+
+.filter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #8b949e;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-select {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: #c9d1d9;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 28px 6px 4px;
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b949e'%3E%3Cpath d='M6 8.5L1 3.5h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  background-size: 12px;
+}
+
+.filter-select:hover {
+  color: #f0f6fc;
+}
+
+.filter-select:focus {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px rgba(88, 166, 255, 0.3);
+  border-radius: 10px;
+}
+
+/* Custom arrow wrapper for consistent rendering */
+.filter-select-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-reset-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(88, 166, 255, 0.1);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  border-radius: 10px;
+  color: #58a6ff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-reset-btn:hover {
+  background: rgba(88, 166, 255, 0.2);
+  border-color: #58a6ff;
+  transform: scale(1.05);
+}
+
+/* ── Comparison summary ─────────────────────────────────────── */
+
+.compare-summary {
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #1a3a5c, #161b22);
+  border: 1px solid #1f6feb44;
+  border-radius: 14px;
+  padding: 14px 16px;
+  animation: slideIn 0.25s ease-out;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(48, 54, 61, 0.7);
+}
+
+.compare-icon {
+  font-size: 18px;
+}
+
+.compare-header strong {
+  font-size: 15px;
+  color: #f0f6fc;
+  font-weight: 600;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.compare-item {
+  background: rgba(22, 27, 34, 0.6);
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.compare-item.highlight {
+  background: rgba(88, 166, 255, 0.08);
+  border-color: rgba(88, 166, 255, 0.2);
+}
+
+.compare-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #8b949e;
+  font-weight: 500;
+}
+
+.compare-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f0f6fc;
+}
+
+/* ── Key metrics cards ─────────────────────────────────────── */
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.metric-card.metric-primary {
+  background: linear-gradient(135deg, #1a3a5c, #161b22);
+  border-color: #1f6feb44;
+}
+
+.metric-card.metric-revenue {
+  background: linear-gradient(135deg, #1a3a2e, #161b22);
+  border-color: #3fb95044;
+}
+
+.metric-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.metric-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f0f6fc;
+}
+
+.metric-label {
+  font-size: 10px;
+  color: #8b949e;
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.metric-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Charts grid ───────────────────────────────────────────── */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.chart-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #58a6ff;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0 0 8px 0;
+}
+
+.chart-wrapper {
+  flex: 1;
+  min-height: 0;
+  height: 200px;
+}
+
+.chart-wrapper canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ── Dashboard sections ───────────────────────────────────── */
+
+.dashboard-section {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #58a6ff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+/* ── Category breakdown ───────────────────────────────────── */
+
+.category-item {
+  padding: 6px 0;
+}
+
+.category-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.category-name {
+  font-size: 13px;
+  color: #c9d1d9;
+}
+
+.category-count {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.category-bar {
+  height: 6px;
+  background: #21262d;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.category-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #58a6ff, #1f6feb);
+  border-radius: 3px;
+  transition: width 0.4s ease-out;
+}
+
+/* ── Top stores list ──────────────────────────────────────── */
+
+.top-stores-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.top-store-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+}
+
+.top-store-rank {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffd93d;
+  min-width: 24px;
+}
+
+.top-store-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.top-store-name {
+  font-size: 13px;
+  color: #f0f6fc;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-store-cat {
+  font-size: 10px;
+  color: #58a6ff;
+  margin-top: 1px;
+}
+
+.top-store-revenue {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffd93d;
+  white-space: nowrap;
+}
+
+/* ── Mobile responsive ────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .dashboard-panel {
+    padding: 12px;
+  }
+
+  /* Filter rows — full-width pill cards, native app feel */
+  .filter-stack {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .filter-row {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 16px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  .filter-label {
+    font-size: 12px;
+    color: #58a6ff;
+    flex: 0 0 auto;
+    min-width: auto;
+    white-space: nowrap;
+  }
+
+  .filter-select {
+    font-size: 15px;
+    padding: 8px 32px 8px 6px;
+    color: #f0f6fc;
+  }
+
+  /* Compare summary — stacked tiles */
+  .compare-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .compare-item {
+    padding: 12px 14px;
+  }
+
+  .compare-val {
+    font-size: 17px;
+  }
+
+  /* Metrics — 2-column grid, taller cards */
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .metric-card {
+    padding: 16px;
+    min-height: 88px;
+    border-radius: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .metric-icon {
+    font-size: 30px;
+  }
+
+  .metric-value {
+    font-size: 22px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+  }
+
+  /* Charts — single column, taller containers */
+  .charts-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .chart-card {
+    padding: 10px;
+  }
+
+  .chart-title {
+    font-size: 11px;
+  }
+
+  .chart-wrapper {
+    height: 220px;
+  }
+
+  /* Thicker category bars for touch */
+  .category-bar {
+    height: 10px;
+    border-radius: 5px;
+  }
+
+  /* Bigger top-store tap targets */
+  .top-store-item {
+    padding: 14px 16px;
+    min-height: 52px;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.1s;
+  }
+
+  .top-store-item:active {
+    background: #1a3a5c;
+    transform: scale(0.98);
+  }
+
+  .top-store-name {
+    font-size: 14px;
+  }
+
+  .section-title {
+    font-size: 13px;
+  }
+}
+
+/* ── Extra-small screens (≤480px) ─────────────────────────── */
+
+@media (max-width: 480px) {
+  .filter-row {
+    padding: 6px 10px;
+  }
+
+  .metrics-grid {
+    gap: 8px;
+  }
+
+  .metric-card {
+    padding: 14px;
+    min-height: 76px;
+  }
+
+  .metric-value {
+    font-size: 20px;
+  }
+
+  .chart-wrapper {
+    height: 200px;
+  }
+
+  .compare-summary {
+    padding: 12px;
+  }
+
+  .compare-header strong {
+    font-size: 14px;
+  }
+}

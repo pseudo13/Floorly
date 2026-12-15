@@ -1,0 +1,81 @@
+<!-- Mobile layout: tab content + bottom tab bar -->
+<div class="mobile-layout">
+
+  <!-- Content area (full height minus header/tab bar) -->
+  <div class="mobile-content">
+
+    <!-- List panel — store list -->
+    @if (activeTab() === 'list') {
+      <section class="panel visible">
+        <app-store-list
+          [allStores]="allStores()"
+          [selectedStore]="selectedStore()"
+          [focusStore]="focusStore()"
+          [overview]="overview()"
+          [loading]="loading()"
+          (onSelect)="selectFromList($event)"
+          (onFocusMap)="focusMapOnStore($event)"
+          (onOpenCharts)="openCharts()"
+        />
+      </section>
+    }
+
+    <!-- Detail panel — split: top 1/3 map + bottom 2/3 detail content -->
+    @if (activeTab() === 'detail' && selectedStore()) {
+      <section class="panel visible">
+        <div class="detail-split">
+          <!-- Top: map area (1/3) -->
+          <div class="detail-map-area">
+            <app-map-view #mapView [allStores]="[selectedStore()!]" (onStoreSelect)="handleMapMarkerClick($event)" />
+          </div>
+
+          <!-- Bottom: detail content (2/3) — store-detail has its own inner tabs -->
+          <div class="detail-content-area">
+            <app-store-detail
+              [store]="selectedStore()"
+              [building]="buildingInfo()"
+              (onClose)="closeDetailView()"
+            />
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- Empty detail state when no store selected -->
+    @if (activeTab() === 'detail' && !selectedStore()) {
+      <section class="panel visible">
+        <div class="detail-empty-state">
+          <span class="empty-icon">&#x1F4CB;</span>
+          <span class="empty-text">{{ 'sidebar.emptyState' | translate }}</span>
+          <button class="go-list-btn" (click)="activePhoneTab = 'list'">&#x1F3EF; {{ 'sidebar.tabList' | translate }}</button>
+        </div>
+      </section>
+    }
+
+    <!-- Diagramm panel — charts -->
+    @if (activeTab() === 'diagramm') {
+      <section class="panel visible">
+        <app-dashboard
+          [overview]="overview()"
+          [selectedStore]="selectedStore()?.store"
+          [loading]="loading()"
+          [allStores]="allStores()"
+        />
+      </section>
+    }
+
+  </div>
+
+  <!-- Bottom tab bar — glassmorphism -->
+  <nav class="mobile-tab-bar">
+    <button class="mobile-tab-btn" [class.active]="activeTab() === 'list'" (click)="selectShopTab()">
+      &#x1F3EF; {{ 'sidebar.tabList' | translate }}
+    </button>
+    <button class="mobile-tab-btn" [class.active]="activeTab() === 'detail'" (click)="activePhoneTab = 'detail'">
+      &#x1F4CB; {{ 'detail.tabs.overview' | translate }}
+    </button>
+    <button class="mobile-tab-btn" [class.active]="activeTab() === 'diagramm'" (click)="activePhoneTab = 'diagramm'">
+      &#x1F4CA; {{ 'sidebar.tabCharts' | translate }}
+    </button>
+  </nav>
+</div>

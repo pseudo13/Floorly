@@ -1,0 +1,39 @@
+<div class="app-shell">
+  <!-- Header — always visible -->
+  <header class="header">
+    <div class="header-content">
+      <span class="logo-icon">&#x1F3EC;</span>
+      <h1>{{ 'header.title' | translate }}</h1>
+      <span class="subtitle">{{ 'header.subtitle' | translate }}</span>
+      <app-language-selector />
+    </div>
+  </header>
+
+  <!-- Main content — view switcher based on viewport width -->
+  @if (isMobile()) {
+    <app-mobile-view
+      [allStores]="allStores()"
+      [overview]="overview()"
+      [loading]="loading()"
+      [buildingInfo]="buildingInfo()"
+      (onListSelect)="onListSelect($event)"
+      (onFocusMap)="onFocusMap($event)"
+      (onOpenCharts)="onOpenCharts()"
+      (onMapMarkerClick)="onMapMarkerClick($event)"
+      (onCloseDetail)="onCloseDetail()"
+    />
+  } @else {
+    <app-desktop-view
+      [allStores]="allStores()"
+      [selectedStore]="selectedStore()"
+      [buildingInfo]="buildingInfo()"
+      [overview]="overview()"
+      [loading]="loading()"
+      (onListSelect)="onListSelect($event)"
+      (onFocusMap)="onFocusMap($event)"
+      (onOpenCharts)="onOpenCharts()"
+      (onMapMarkerClick)="onMapMarkerClick($event)"
+      (onCloseDetail)="onCloseDetail()"
+    />
+  }
+</div>

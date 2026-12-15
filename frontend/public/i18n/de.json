@@ -1,0 +1,158 @@
+{
+  "header": {
+    "title": "Floorly",
+    "subtitle": "Gewerbeimmobilien-Umsatzschätzung mit GIS-Daten"
+  },
+  "sidebar": {
+    "searchPlaceholder": "Name, Marke, Adresse suchen...",
+    "allCategories": "Alle Kategorien",
+    "discount": "Discount",
+    "supermarkt": "Supermarkt",
+    "grosshandel": "Grosshandel",
+    "stats": {
+      "stores": "Geschäfte",
+      "supermarkets": "Supermärkte",
+      "discounters": "Discounter",
+      "totalRevenue": "Gesamtumsatz"
+    },
+    "storeCount": "{{count}} Geschäfte",
+    "emptyState": "Wählen Sie zuerst eine Filiale aus.",
+    "filteredLabel": "Gefiltert",
+    "ofLabel": "von",
+    "totalLabel": "Gesamt",
+    "mapButtonTitle": "Auf Karte fokussieren",
+    "chartsBtn": "Diagramme anzeigen",
+    "tabList": "Liste",
+    "tabMap": "Karte",
+    "tabCharts": "Diagramme"
+  },
+  "map": {
+    "layers": {
+      "shops": "Geschäfte {{count}}",
+      "buildings": "City-Layer"
+    },
+    "legend": {
+      "title": "Legende",
+      "discount": "Discount",
+      "supermarkt": "Supermarkt",
+      "other": "Sonstiger Handel",
+      "building": "City-Layer"
+    }
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Übersicht",
+      "calculation": "Berechnung"
+    },
+    "sections": {
+      "revenue": "Umsatz",
+      "salesArea": "Verkaufsfläche",
+      "building": "Gebäude",
+      "floorplan": "Grundriss"
+    },
+    "revenue": {
+      "min": "Min (70%)",
+      "mostLikely": "Wahrscheinlich",
+      "max": "Max (130%)"
+    },
+    "salesArea": {
+      "netto": "Verkaufsfläche (Netto)",
+      "bgf": "BGF",
+      "footprint": "Grundrissfläche",
+      "retailFactor": "Einstandshandel",
+      "floors": "Geschosse"
+    },
+    "building": {
+      "id": "ID",
+      "height": "Höhe",
+      "roofType": "Dachtyp"
+    },
+    "calc": {
+      "model": "Berechnungsmodell",
+      "detailed": "Detaillierte Berechnung",
+      "formulas": [
+        "Grundrissfläche",
+        "Bruttogeschossfläche (BGF)",
+        "Verkaufsfläche (Netto)",
+        "Jahresumsatz"
+      ],
+      "arrows": [
+        "× Anzahl Geschosse",
+        "× Einstandshandel-Faktor",
+        "× Branchendurchschnitt"
+      ],
+      "steps": {
+        "titles": [
+          "1. Grundrissfläche des Gebäudes",
+          "2. Bruttogeschossfläche (BGF)",
+          "3. Verkaufsfläche — Einstandshandel-Faktor",
+          "4. Umsatz pro m² — Branchendurchschnitt",
+          "5. Umsatzspanne (Unsicherheit)"
+        ],
+        "sources": [
+          "Quelle: CityGML-Gebäudedaten (LoD2) — polygonbasierte Flächenberechnung",
+          "Quelle: Gebäudehöhe aus CityGML / 3,5m pro Geschoss",
+          "Quelle: Branchenspezifischer Umrechnungsfaktor (% der BGF wird als Verkaufsfläche angerechnet)",
+          "Quelle: Branchen-Benchmarks (Supermarkt/Edeka/Rewe ~4200, Discounter/Aldi-Lidl ~3500, Grosshandel ~1800, Feinkost ~3200 EUR/m²/Jahr)",
+          "Quelle: Min/Max basierend auf ±30% Abweichung von der wahrscheinlichsten Schätzung"
+        ]
+      },
+      "revenueRange": "70%"
+    }
+  },
+  "chart": {
+    "title": "Diagramme — {{count}} Shops gefiltert",
+    "filterCategory": "Kategorie filtern:",
+    "compareShop": "Vergleichs-Shop:",
+    "allCategories": "Alle Kategorien",
+    "none": "Keiner",
+    "reset": "↺ Zurücksetzen",
+    "loading": "Diagramme laden…",
+    "compare": {
+      "title": "Kompatibilitäts-Analyse: {{name}}",
+      "totalStores": "Geschäfte gesamt",
+      "yourArea": "Deine Fläche (Schätzung)",
+      "shopsInArea": "Geschäfte in deiner Fläche",
+      "totalRevenue": "Gesamtumsatz aller Shops",
+      "compareRevenue": "Umsatz des Vergleichs-Shops",
+      "avgRevenue": "Durchschnittlicher Umsatz pro Shop",
+      "shopSingular": "Shop",
+      "shopPlural": "Shops"
+    }
+  },
+  "mapPopups": {
+    "revenue": "Umsatz",
+    "area": "Fläche",
+    "building": "Gebäude"
+  },
+  "footprint": {
+    "label": "Grundriss",
+    "fallback": "Kein Grundriss verfügbar."
+  },
+  "categories": {
+    "discount": "Discount",
+    "supermarket": "Supermarkt",
+    "grosshandel": "Grosshandel",
+    "einkauf": "Einkaufsmarkt",
+    "feinkost": "Feinkost",
+    "convenience": "Einkaufsmarkt",
+    "wholesale": "Grosshandel"
+  },
+  "language": {
+    "en": "Englisch",
+    "de": "Deutsch",
+    "vi": "Vietnamesisch"
+  },
+  "dashboard": {
+    "totalStores": "Gesamte Geschäfte",
+    "totalRevenue": "Gesamtumsatz",
+    "retailCount": "Einzelhandel",
+    "avgRevenue": "Ø Umsatz / Geschäft",
+    "categoryBreakdown": "Kategorien",
+    "stores": "Geschäfte",
+    "topStores": "Top Geschäfte nach Umsatz",
+    "top10Stores": "Top 10 Geschäfte",
+    "categoryRevenue": "Umsatz pro Kategorie",
+    "rentArea": "Fläche vs. Umsatz"
+  }
+}

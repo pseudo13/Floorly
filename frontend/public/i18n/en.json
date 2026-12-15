@@ -1,0 +1,158 @@
+{
+  "header": {
+    "title": "Floorly",
+    "subtitle": "Commercial Real Estate Revenue Estimation"
+  },
+  "sidebar": {
+    "searchPlaceholder": "Search name, brand, address...",
+    "allCategories": "All Categories",
+    "discount": "Discount",
+    "supermarkt": "Supermarket",
+    "grosshandel": "Wholesale",
+    "stats": {
+      "stores": "Stores",
+      "supermarkets": "Supermarkets",
+      "discounters": "Discounters",
+      "totalRevenue": "Total Revenue"
+    },
+    "storeCount": "{{count}} Stores",
+    "emptyState": "Select a store first.",
+    "filteredLabel": "Filtered",
+    "ofLabel": "of",
+    "totalLabel": "Total",
+    "mapButtonTitle": "Focus on map",
+    "chartsBtn": "View Charts",
+    "tabList": "List",
+    "tabMap": "Map",
+    "tabCharts": "Diagramme"
+  },
+  "map": {
+    "layers": {
+      "shops": "Shops {{count}}",
+      "buildings": "City-Layer"
+    },
+    "legend": {
+      "title": "Legend",
+      "discount": "Discount",
+      "supermarkt": "Supermarket",
+      "other": "Other Retail",
+      "building": "City-Layer"
+    }
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Overview",
+      "calculation": "Calculation"
+    },
+    "sections": {
+      "revenue": "Revenue",
+      "salesArea": "Sales Area",
+      "building": "Building",
+      "floorplan": "Floor Plan"
+    },
+    "revenue": {
+      "min": "Min (70%)",
+      "mostLikely": "Most Likely",
+      "max": "Max (130%)"
+    },
+    "salesArea": {
+      "netto": "Sales Area (Net)",
+      "bgf": "GFA",
+      "footprint": "Footprint",
+      "retailFactor": "Retail Factor",
+      "floors": "Floors"
+    },
+    "building": {
+      "id": "ID",
+      "height": "Height",
+      "roofType": "Roof Type"
+    },
+    "calc": {
+      "model": "Calculation Model",
+      "detailed": "Detailed Calculation",
+      "formulas": [
+        "Footprint Area",
+        "Gross Floor Area (GFA)",
+        "Sales Area (Net)",
+        "Annual Revenue"
+      ],
+      "arrows": [
+        "× Number of Floors",
+        "× Retail Factor",
+        "× Industry Benchmark"
+      ],
+      "steps": {
+        "titles": [
+          "1. Footprint Area of the Building",
+          "2. Gross Floor Area (GFA)",
+          "3. Sales Area — Retail Factor",
+          "4. Revenue per m² — Industry Benchmark",
+          "5. Revenue Range (Uncertainty)"
+        ],
+        "sources": [
+          "Source: CityGML building data (LoD2) — polygon-based area calculation",
+          "Source: Building height from CityGML / 3.5m per floor",
+          "Source: Industry-specific conversion factor (% of GFA counted as sales area)",
+          "Source: Industry benchmarks (Supermarket/Edeka/Rewe ~4200, Discounter/Aldi-Lidl ~3500, Wholesale ~1800, Fine Foods ~3200 EUR/m²/year)",
+          "Source: Min/Max based on ±30% deviation from the most likely estimate"
+        ]
+      },
+      "revenueRange": "70%"
+    }
+  },
+  "chart": {
+    "title": "Charts — {{count}} shops filtered",
+    "filterCategory": "Filter by category:",
+    "compareShop": "Comparison shop:",
+    "allCategories": "All Categories",
+    "none": "None",
+    "reset": "↺ Reset",
+    "loading": "Loading charts…",
+    "compare": {
+      "title": "Compatibility Analysis: {{name}}",
+      "totalStores": "Total stores",
+      "yourArea": "Your area (estimate)",
+      "shopsInArea": "Shops in your area",
+      "totalRevenue": "Total revenue of all shops",
+      "compareRevenue": "Revenue of comparison shop",
+      "avgRevenue": "Average revenue per shop",
+      "shopSingular": "Shop",
+      "shopPlural": "Shops"
+    }
+  },
+  "mapPopups": {
+    "revenue": "Revenue",
+    "area": "Area",
+    "building": "Building"
+  },
+  "footprint": {
+    "label": "Floor Plan",
+    "fallback": "No floor plan available."
+  },
+  "categories": {
+    "discount": "Discount",
+    "supermarket": "Supermarket",
+    "grosshandel": "Wholesale",
+    "einkauf": "Convenience Store",
+    "feinkost": "Fine Foods",
+    "convenience": "Convenience Store",
+    "wholesale": "Wholesale"
+  },
+  "language": {
+    "en": "English",
+    "de": "German",
+    "vi": "Vietnamese"
+  },
+  "dashboard": {
+    "totalStores": "Total Stores",
+    "totalRevenue": "Total Revenue",
+    "retailCount": "Retailers",
+    "avgRevenue": "Avg Revenue / Store",
+    "categoryBreakdown": "Categories",
+    "stores": "Stores",
+    "topStores": "Top Stores by Revenue",
+    "top10Stores": "Top 10 Stores",
+    "categoryRevenue": "Revenue by Category",
+    "rentArea": "Area vs. Revenue"
+  }
+}

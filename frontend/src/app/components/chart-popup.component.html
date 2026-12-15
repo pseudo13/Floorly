@@ -1,0 +1,94 @@
+<div class="charts-overlay" (click)="close.emit()">
+  <div class="charts-popup" (click)="$event.stopPropagation()">
+    <div class="charts-header">
+      <strong class="charts-title">{{ chartsTitle() }}</strong>
+      <button class="charts-close-btn" (click)="close.emit()" aria-label="Close">&#x2715;</button>
+    </div>
+
+    <div class="chart-filters">
+      <label class="filter-label">{{ 'chart.filterCategory' | translate }}</label>
+      <select
+        [(ngModel)]="chartCategory"
+        (ngModelChange)="onCatFilterChange($event)"
+        class="chart-filter-select"
+      >
+        <option value="">{{ 'chart.allCategories' | translate }}</option>
+        @for (cat of categories(); track cat) {
+          <option [value]="cat">{{ languageService.getCategoryLabel(cat) }}</option>
+        }
+      </select>
+
+      <label class="filter-label" style="margin-left: 16px">{{
+        'chart.compareShop' | translate
+      }}</label>
+      <select
+        [(ngModel)]="compareStoreId"
+        (ngModelChange)="onCompareChange($event)"
+        class="chart-filter-select"
+      >
+        <option value="">{{ 'chart.none' | translate }}</option>
+        @for (store of allStores(); track store.store.id) {
+          <option [value]="store.store.id">{{ store.store.name || 'Unbekannt' }}</option>
+        }
+      </select>
+
+      <button class="chart-action-btn" (click)="resetFilters()">
+        {{ 'chart.reset' | translate }}
+      </button>
+    </div>
+
+        @if (!isLoadingChart() && compareStore()) {
+      <div class="compare-summary">
+        <h3>{{ compareTitle() }}</h3>
+        <div class="compare-grid">
+          <div class="compare-item">
+            <span class="compare-label">{{ 'chart.compare.totalStores' | translate }}</span>
+            <span class="compare-val">{{ filteredStores().length }}</span>
+          </div>
+          <div class="compare-item highlight">
+            <span class="compare-label">{{ 'chart.compare.yourArea' | translate }}</span>
+            <span class="compare-val">
+              {{ formatArea(compareStore()!.sales_area.area_most_likely_m2) }}
+            </span>
+          </div>
+          <div class="compare-item">
+            <span class="compare-label">{{ 'chart.compare.shopsInArea' | translate }}</span>
+            @let shops = storesInArea(compareStore()!);
+            <span class="compare-val">
+              {{ shops }} {{ shops > 1 ? 'chart.compare.shopPlural' : 'chart.compare.shopSingular' | translate }}
+            </span>
+          </div>
+          <div class="compare-item highlight">
+            <span class="compare-label">{{ 'chart.compare.totalRevenue' | translate }}</span>
+            <span class="compare-val">
+              {{ formatCurrency(totalRevenue(filteredStores())) }}
+            </span>
+          </div>
+          <div class="compare-item">
+            <span class="compare-label">{{ 'chart.compare.compareRevenue' | translate }}</span>
+            <span class="compare-val">
+              {{ formatCurrency(compareStore()!.revenue.annual_revenue_most_likely) }}
+            </span>
+          </div>
+          <div class="compare-item highlight">
+            <span class="compare-label">{{ 'chart.compare.avgRevenue' | translate }}</span>
+            <span class="compare-val">
+              {{ formatCurrency(avgRevenue(filteredStores())) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (isLoadingChart()) {
+      <div class="charts-loading">{{ 'chart.loading' | translate }}</div>
+    } @else {
+      <div class="charts-grid-full">
+        <div class="chart-card-full"><canvas #revenueChartCanvas></canvas></div>
+        <div class="chart-card-full"><canvas #topStoresChartCanvas></canvas></div>
+        <div class="chart-card-full"><canvas #categoryChartCanvas></canvas></div>
+        <div class="chart-card-full"><canvas #areaChartCanvas></canvas></div>
+      </div>
+    }
+  </div>
+</div>

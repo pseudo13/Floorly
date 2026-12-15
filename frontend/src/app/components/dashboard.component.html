@@ -1,0 +1,176 @@
+<div class="dashboard-panel">
+
+  <!-- Filter controls — 2 stacked rows, mobile-app style -->
+  <div class="filter-stack">
+    <div class="filter-row">
+      <label class="filter-label">{{ 'chart.filterCategory' | translate }}</label>
+      <app-custom-dropdown
+        [options]="categoryOptions()"
+        [selected]="chartCategory()"
+        (selectedChange)="onCatSelect($event)"
+        [open]="catOpen()"
+        (openChange)="catOpen.set($event)"
+        placeholder="{{ 'chart.allCategories' | translate }}"
+      />
+    </div>
+
+    <div class="filter-row">
+      <label class="filter-label">{{ 'chart.compareShop' | translate }}</label>
+      <app-custom-dropdown
+        [options]="storeOptions()"
+        [selected]="compareStoreId()"
+        (selectedChange)="onShopSelect($event)"
+        [open]="shopOpen()"
+        (openChange)="shopOpen.set($event)"
+        placeholder="{{ 'chart.none' | translate }}"
+      />
+
+      <!-- Reset — appears when any filter is active -->
+      @if (chartCategory() || compareStoreId()) {
+        <button class="filter-reset-btn" (click)="resetFilters()" title="Reset">
+          &#x21ba;
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Comparison summary -->
+  @if (compareStore()) {
+    <div class="compare-summary">
+      <div class="compare-header">
+        <span class="compare-icon">&#x1F50D;</span>
+        <strong>{{ compareStore()!.store.name }}</strong>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <span class="compare-label">{{ 'chart.compare.totalStores' | translate }}</span>
+          <span class="compare-val">{{ chartFilteredStores().length }}</span>
+        </div>
+        <div class="compare-item highlight">
+          <span class="compare-label">{{ 'chart.compare.yourArea' | translate }}</span>
+          <span class="compare-val">{{ formatArea(compareStore()!.sales_area.area_most_likely_m2) }}</span>
+        </div>
+        <div class="compare-item">
+          <span class="compare-label">{{ 'chart.compare.shopsInArea' | translate }}</span>
+          <span class="compare-val">{{ storesInArea(compareStore()!) }} {{ 'chart.compare.shopPlural' | translate }}</span>
+        </div>
+        <div class="compare-item highlight">
+          <span class="compare-label">{{ 'chart.compare.totalRevenue' | translate }}</span>
+          <span class="compare-val">{{ formatCurrency(totalRevenue(chartFilteredStores())) }}</span>
+        </div>
+        <div class="compare-item">
+          <span class="compare-label">{{ 'chart.compare.compareRevenue' | translate }}</span>
+          <span class="compare-val">{{ formatCurrency(compareStore()!.revenue.annual_revenue_most_likely) }}</span>
+        </div>
+        <div class="compare-item highlight">
+          <span class="compare-label">{{ 'chart.compare.avgRevenue' | translate }}</span>
+          <span class="compare-val">{{ formatCurrency(avgRevenue(chartFilteredStores())) }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Key metrics cards -->
+  @if (overview() && !loading()) {
+    <div class="metrics-grid">
+      <div class="metric-card metric-primary">
+        <div class="metric-icon">&#x1F3EC;</div>
+        <div class="metric-content">
+          <div class="metric-value">{{ overview()!.total_stores }}</div>
+          <div class="metric-label">{{ 'dashboard.totalStores' | translate }}</div>
+        </div>
+      </div>
+
+      <div class="metric-card metric-revenue">
+        <div class="metric-icon">&#x1F4B0;</div>
+        <div class="metric-content">
+          <div class="metric-value">{{ formatCurrency(overview()!.total_revenue_most_likely_eur) }}</div>
+          <div class="metric-label">{{ 'dashboard.totalRevenue' | translate }}</div>
+        </div>
+      </div>
+
+      <div class="metric-card metric-retail">
+        <div class="metric-icon">&#x1F6D2;</div>
+        <div class="metric-content">
+          <div class="metric-value">{{ overview()!.supermarkets + overview()!.discounters }}</div>
+          <div class="metric-label">{{ 'dashboard.retailCount' | translate }}</div>
+        </div>
+      </div>
+
+      <div class="metric-card metric-avg">
+        <div class="metric-icon">&#x1F4CA;</div>
+        <div class="metric-content">
+          <div class="metric-value">{{ formatCurrency(overview()!.total_revenue_most_likely_eur / (overview()!.total_stores || 1)) }}</div>
+          <div class="metric-label">{{ 'dashboard.avgRevenue' | translate }}</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (!loading()) {
+    <!-- Charts grid -->
+    <div class="charts-grid">
+
+      <!-- Chart 1: Category donut -->
+      <div class="chart-card">
+        <h4 class="chart-title">{{ 'dashboard.categoryBreakdown' | translate }}</h4>
+        <div class="chart-wrapper"><canvas #revenueDistChart></canvas></div>
+      </div>
+
+      <!-- Chart 2: Revenue by category -->
+      <div class="chart-card">
+        <h4 class="chart-title">{{ 'dashboard.categoryRevenue' | translate }}</h4>
+        <div class="chart-wrapper"><canvas #categoryRevenueChart></canvas></div>
+      </div>
+
+      <!-- Chart 3: Rent/m² scatter -->
+      <div class="chart-card">
+        <h4 class="chart-title">{{ 'dashboard.rentArea' | translate }}</h4>
+        <div class="chart-wrapper"><canvas #rentScatterChart></canvas></div>
+      </div>
+
+      <!-- Chart 4: Top stores -->
+      <div class="chart-card">
+        <h4 class="chart-title">{{ 'dashboard.topStores' | translate }}</h4>
+        <div class="chart-wrapper"><canvas #storeBarChart></canvas></div>
+      </div>
+    </div>
+
+    <!-- Category bar breakdown -->
+    <div class="dashboard-section">
+      <h3 class="section-title">{{ 'dashboard.categoryBreakdown' | translate }}</h3>
+      <div class="category-list">
+        @for (cat of categoryBreakdown; track cat.key) {
+          <div class="category-item">
+            <div class="category-bar-wrap">
+              <div class="category-label-row">
+                <span class="category-name">{{ languageService.getCategoryLabel(cat.key) }}</span>
+                <span class="category-count">{{ cat.count }} {{ 'dashboard.stores' | translate }} · {{ cat.pct }}%</span>
+              </div>
+              <div class="category-bar">
+                <div class="category-bar-fill" [style.width.%]="cat.pct"></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Top stores list -->
+    <div class="dashboard-section">
+      <h3 class="section-title">{{ 'dashboard.top10Stores' | translate }}</h3>
+      <div class="top-stores-list">
+        @for (s of topStores; track s.store.id; let i = $index) {
+          <div class="top-store-item">
+            <span class="top-store-rank">#{{ i + 1 }}</span>
+            <div class="top-store-info">
+              <div class="top-store-name">{{ s.store.name || 'Unbekannt' }}</div>
+              <div class="top-store-cat">{{ languageService.getCategoryLabel(languageService.normalizeCategoryKey(s.store.category)) }}</div>
+            </div>
+            <span class="top-store-revenue">{{ formatCurrency(s.revenue?.annual_revenue_most_likely ?? 0) }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

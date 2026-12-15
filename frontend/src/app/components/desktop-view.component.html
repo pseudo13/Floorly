@@ -1,0 +1,47 @@
+<!-- Desktop layout: store list sidebar + full map panel -->
+<div class="desktop-layout">
+  <!-- Left: store list -->
+  <aside class="desktop-sidebar">
+    <app-store-list
+      [allStores]="allStores()"
+      [selectedStore]="selectedStore()"
+      [overview]="overview()"
+      [loading]="loading()"
+      (onSelect)="selectFromList($event)"
+      (onFocusMap)="focusMapOnStore($event)"
+      (onOpenCharts)="toggleChartsPopup()"
+    />
+  </aside>
+
+  <!-- Right: map + floating detail -->
+  <section class="desktop-map-panel">
+    <app-map-view [allStores]="allStores()" (onStoreSelect)="onMapMarkerClick.emit($event)" />
+
+    <!-- Floating detail card over the map -->
+    @if (selectedStore()) {
+      <div class="desktop-detail-card">
+        <div class="detail-header-bar">
+          <span class="detail-name">{{ selectedStore()!.store.name }}</span>
+          <button class="detail-close" (click)="closeDetailView()">&#x2715;</button>
+        </div>
+        <app-store-detail
+          [store]="selectedStore()"
+          [building]="buildingInfo()"
+          (onClose)="closeDetailView()"
+        />
+      </div>
+    }
+
+    <!-- Chart popup overlay — replaces old dashboard -->
+    @if (showDashboardPopup()) {
+      <div class="dashboard-overlay-backdrop" (click)="toggleChartsPopup()"></div>
+      <div class="dashboard-popup">
+        <app-chart-popup
+          [allStores]="allStores()"
+          [filteredStores]="allStores()"
+          (close)="toggleChartsPopup()"
+        />
+      </div>
+    }
+  </section>
+</div>
