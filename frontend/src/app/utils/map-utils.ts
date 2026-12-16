@@ -210,3 +210,28 @@ export function getLargestOuterRing(feature: GeoJSONFeature): number[][] | null 
 
   return rings.sort((a, b) => getRingArea(b) - getRingArea(a))[0];
 }
+
+// --------------------------------------------------
+// Centroid helpers
+// --------------------------------------------------
+
+/**
+ * Extract a [lat, lon] centroid from a GeoJSON feature.
+ *
+ * Prefers a backend-provided `centroid` property ([lon, lat]) with
+ * automatic fallback to polygon-based derivation for older endpoints.
+ */
+export function getCentroidFromFeature(feature: GeoJSONFeature): [number, number] | null {
+  const props = (feature.properties as Record<string, unknown> | null) ?? {};
+  const centroid = props['centroid'] as [number, number] | undefined;
+
+  if (centroid && Array.isArray(centroid)) {
+    return [centroid[1], centroid[0]]; // backend sends [lon, lat], we return [lat, lon]
+  }
+
+  // Fallback: derive from polygon geometry
+  const ring = getLargestOuterRing(feature);
+  if (!ring) return null;
+
+  return computeCentroid(ring);
+}

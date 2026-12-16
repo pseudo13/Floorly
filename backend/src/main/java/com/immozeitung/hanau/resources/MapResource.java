@@ -11,6 +11,8 @@ import java.util.*;
 /** MapResource: GeoJSON mit footprint Polygone fuer Leaflet-Map */
 @Path("/map")
 public class MapResource {
+    private static final boolean SHOW_BUILDING_FOOTPRINTS = false;  // toggle to enable building footprints
+
     private final HanauDataBean hanauData = HanauDataBean.getInstance();
 
     private static final Map<String, String> CATEGORY_COLORS = new LinkedHashMap<>();
@@ -33,45 +35,51 @@ public class MapResource {
             buildings = hanauData.getBuildings();
             storeResults = (List<?>) hanauData.getStoreResults();
             System.out.println("[MapResource] Buildings: " + buildings.size() + ", StoreResults: " + storeResults.size());
+            if (buildings.isEmpty()) {
+                System.err.println("[!] MapResource: KEINE Gebaeude geladen — BASE_PATH evtl. falsch?");
+            }
+            if (storeResults.isEmpty() && !buildings.isEmpty()) {
+                System.err.println("[!] MapResource: Gebaeude da aber KEINE StoreResults — storeFilter evtl. zu streng?");
+            }
         } catch (Exception e) {
             System.err.println("[!] HanauDataBean load failed: " + e.getMessage());
+            e.printStackTrace();
             return Response.ok(Map.of("type", "FeatureCollection", "features", Collections.emptyList())).build();
         }
 
-        // === Buildings als Polygone (Footprint bereits WGS84 aus CityGML-Cache) ===
-        for (Building bld : buildings) {
-            List<Building.Point> footprint = bld.getFootprint();
-            if (footprint == null || footprint.isEmpty()) continue;
+        // === Buildings als Polygone (optional) ===
+        if (SHOW_BUILDING_FOOTPRINTS && buildings != null) {
+            for (Building bld : buildings) {
+                List<Building.Point> footprint = bld.getFootprint();
+                if (footprint == null || footprint.isEmpty()) continue;
 
-            // Building-Footprint als GeoJSON [lon, lat] (Point.x=lon, Point.y=lat)
-            List<List<Double>> ring = new ArrayList<>();
-            for (Building.Point pt : footprint) {
-                ring.add(List.of(pt.x(), pt.y())); // footprint Point(x≈lon, y≈lat) → GeoJSON [lon, lat]
+                List<List<Double>> ring = new ArrayList<>();
+                for (Building.Point pt : footprint) {
+                    ring.add(List.of(round(pt.x(), 6), round(pt.y(), 6)));
+                }
+                if (ring.isEmpty()) continue;
+                ring.add(ring.get(0));
+
+                if (ring.size() > 8) {
+                    ring = simplifyDouglasPeucker(ring, 0.00001);
+                }
+
+                Map<String, Object> props = new LinkedHashMap<>();
+                props.put("type", "building");
+                props.put("fillOpacity", 0.15);
+
+                Map<String, Object> geo = new LinkedHashMap<>();
+                geo.put("type", "Polygon");
+                geo.put("coordinates", Collections.singletonList(ring));
+
+                features.add(Map.of(
+                    "type", "Feature",
+                    "geometry", geo,
+                    "properties", props));
             }
-            if (ring.isEmpty()) continue;
-            ring.add(ring.get(0)); // close ring
-
-            Map<String, Object> props = new LinkedHashMap<>();
-            props.put("id", bld.getId());
-            props.put("type", "building");
-            props.put("fillColor", "rgba(148,163,184,0.15)");
-            props.put("strokeColor", "#94a3b8");
-            props.put("strokeWidth", 1);
-            props.put("height_lo_d2", bld.getLoft2HeightM());
-            props.put("roof_type", bld.getRoofType());
-            props.put("area_m2", Math.round(bld.getFootprintAreaM2() * 100) / 100.0);
-
-            Map<String, Object> geo = new LinkedHashMap<>();
-            geo.put("type", "Polygon");
-            geo.put("coordinates", Collections.singletonList(ring));
-
-            features.add(Map.of(
-                "type", "Feature",
-                "geometry", geo,
-                "properties", props));
         }
 
-        // === Store footprint Polygone (actual building footprint shape) ===
+        // === Stores als minimales Feature mit centroid (keine Polygon-Geometrie mehr) ===
         for (Object resultObj : storeResults) {
             Map<String, Object> result = (Map<String, Object>) resultObj;
 
@@ -95,81 +103,23 @@ public class MapResource {
             String shopType = (String) storeMap.getOrDefault("category", "");
             String color = CATEGORY_COLORS.getOrDefault(shopType, "#64748b");
 
-            // Nutze das matched Gebaude als Polygon-Shape (Footprint bereits WGS84 [lon,lat])
-            @SuppressWarnings("unchecked")
-            Map<String, Object> buildingMap = (Map<String, Object>) result.get("building");
-            if (buildingMap != null) {
-                Object footprintObj = buildingMap.get("footprint");
-                if (footprintObj instanceof List<?> footprintList && !footprintList.isEmpty()) {
-                    List<List<Double>> ring = new ArrayList<>();
-                    for (Object pt : footprintList) {
-                        if (pt instanceof List<?> coords && coords.size() >= 2) {
-                            // Footprint-Koordinaten: ggf. BigDecimal → double casten (Jackson serialisiert Zahlen als BigDecimal)
-                            Object x0 = coords.get(0);
-                            System.out.println("x0: " + x0);
-                            Object y1 = coords.get(1);
-                            double xVal, yVal;
-                            if (x0 instanceof Number n) xVal = n.doubleValue(); else xVal = Double.parseDouble(x0.toString());
-                            if (y1 instanceof Number n) yVal = n.doubleValue(); else yVal = Double.parseDouble(y1.toString());
-                            ring.add(List.of(xVal, yVal)); // footprint from buildingToJson already GeoJSON [lon, lat]
-                        }
-                    }
-                    if (!ring.isEmpty()) {
-                        ring.add(ring.get(0)); // close ring
-
-                        Map<String, Object> props = new LinkedHashMap<>();
-                        props.put("id", storeMap.get("id"));
-                        props.put("name", storeMap.get("name"));
-                        props.put("brand", storeMap.getOrDefault("brand", ""));
-                        props.put("category", shopType);
-                        props.put("type", "store_footprint");
-                        props.put("fillColor", color);
-                        props.put("strokeColor", color);
-                        props.put("fillOpacity", 0.35);
-                        props.put("strokeWidth", 2.5);
-                        props.put("sales_area_m2", Math.round(salesAreaM2 * 100) / 100.0);
-                        props.put("revenue_most_likely", Math.round(revenueMostLikely));
-
-                        Map<String, Object> geo = new LinkedHashMap<>();
-                        geo.put("type", "Polygon");
-                        geo.put("coordinates", Collections.singletonList(ring));
-
-                        features.add(Map.of(
-                            "type", "Feature",
-                            "geometry", geo,
-                            "properties", props));
-                        continue;
-                    }
-                }
-            }
-
-            // Fallback: Kreis mit korrekter Flaeche als Polygon (32 Segmente)
-            double radiusMeters = Math.sqrt(salesAreaM2 / Math.PI);
-            List<List<Double>> ring = new ArrayList<>();
-            for (int i = 0; i < 32; i++) {
-                double angle = (2 * Math.PI * i) / 32;
-                double dLat = radiusMeters * Math.cos(angle) / 111320;
-                double dLon = radiusMeters * Math.sin(angle) / (111320 * Math.cos(Math.toRadians(lat)));
-                ring.add(List.of(lon + dLon, lat + dLat)); // GeoJSON [lon, lat]
-            }
-            ring.add(ring.get(0));
-
+            // Minimal properties — centroid replaces footprint geometry
             Map<String, Object> props = new LinkedHashMap<>();
+            props.put("type", "store_footprint");
             props.put("id", storeMap.get("id"));
             props.put("name", storeMap.get("name"));
             props.put("brand", storeMap.getOrDefault("brand", ""));
             props.put("category", shopType);
-            props.put("type", "store_footprint");
             props.put("fillColor", color);
-            props.put("strokeColor", color);
-            props.put("fillOpacity", 0.35);
-            props.put("strokeWidth", 2.5);
             props.put("sales_area_m2", Math.round(salesAreaM2 * 100) / 100.0);
             props.put("revenue_most_likely", Math.round(revenueMostLikely));
+            // centroid als [lon, lat] — Frontend braucht es fuer Kreis-Marker
+            props.put("centroid", List.of(lon, lat));
 
+            // Kein geometry mehr — das Frontend platziert circleMarkers ueber den centroid
             Map<String, Object> geo = new LinkedHashMap<>();
-            geo.put("type", "Polygon");
-            geo.put("coordinates", Collections.singletonList(ring));
+            geo.put("type", "Point");
+            geo.put("coordinates", List.of(lon, lat));
 
             features.add(Map.of(
                 "type", "Feature",
@@ -177,10 +127,96 @@ public class MapResource {
                 "properties", props));
         }
 
+        // Debug: show coordinate ranges
+        if (!buildings.isEmpty()) {
+            double bMinLat = Double.MAX_VALUE, bMaxLat = -Double.MAX_VALUE;
+            double bMinLon = Double.MAX_VALUE, bMaxLon = -Double.MAX_VALUE;
+            for (Building b : buildings) {
+                bMinLat = Math.min(bMinLat, b.getCentroidLat());
+                bMaxLat = Math.max(bMaxLat, b.getCentroidLat());
+                bMinLon = Math.min(bMinLon, b.getCentroidLon());
+                bMaxLon = Math.max(bMaxLon, b.getCentroidLon());
+            }
+            System.out.println("[MapResource] Building bounds: lon[" + String.format("%.4f", bMinLon) + "," + String.format("%.4f", bMaxLon) + "] lat[" + String.format("%.4f", bMinLat) + "," + String.format("%.4f", bMaxLat) + "]");
+        }
+
         System.out.println("[MapResource] Total GeoJSON features: " + features.size());
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("type", "FeatureCollection");
         resp.put("features", features);
         return Response.ok(resp).build();
+    }
+
+    // --------------------------------------------------
+    // Helpers
+    // --------------------------------------------------
+
+    private static double round(double value, int decimals) {
+        double factor = Math.pow(10, decimals);
+        return Math.round(value * factor) / factor;
+    }
+
+    /**
+     * Douglas-Peucker polygon simplification.
+     * Reduces point count while preserving the visual shape of the outline.
+     * Tolerance is in degrees (≈ 0.0003 ≈ 33 m for Hanau-scale buildings).
+     */
+    private static List<List<Double>> simplifyDouglasPeucker(List<List<Double>> ring, double tolerance) {
+        if (ring.size() <= 2 || tolerance <= 0) return ring;
+
+        // Find the index of the point with maximum perpendicular distance from the chord line.
+        // Skip the first and last points since they're connected (closed ring).
+        int maxIdx = -1;
+        double maxDist = 0;
+        List<Double> start = ring.get(0);
+        List<Double> end = ring.get(ring.size() - 1);
+
+        for (int i = 1; i < ring.size() - 1; i++) {
+            double d = perpendicularDistance(ring.get(i), start, end);
+            if (d > maxDist) {
+                maxDist = d;
+                maxIdx = i;
+            }
+        }
+
+        if (maxDist > tolerance && maxIdx >= 0) {
+            List<List<Double>> left = simplifyDouglasPeucker(
+                ring.subList(0, maxIdx + 1), tolerance);
+            List<List<Double>> right = simplifyDouglasPeucker(
+                ring.subList(maxIdx, ring.size()), tolerance);
+
+            // Merge — last point of left == first point of right (maxIdx)
+            List<List<Double>> merged = new ArrayList<>(left);
+            merged.addAll(right.subList(1, right.size()));
+            return merged;
+        }
+
+        // Keep only start and end
+        return List.of(start, end);
+    }
+
+    /** Perpendicular distance from point p to line segment ab. */
+    private static double perpendicularDistance(List<Double> p, List<Double> a, List<Double> b) {
+        double x0 = p.get(0), y0 = p.get(1);
+        double x1 = a.get(0), y1 = a.get(1);
+        double x2 = b.get(0), y2 = b.get(1);
+
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        double lenSq = dx * dx + dy * dy;
+
+        if (lenSq == 0) {
+            // a and b are the same point — distance from p to a.
+            return Math.hypot(x0 - x1, y0 - y1);
+        }
+
+        // Project p onto line ab, clamp to [0, 1].
+        double t = ((x0 - x1) * dx + (y0 - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+
+        double projX = x1 + t * dx;
+        double projY = y1 + t * dy;
+
+        return Math.hypot(x0 - projX, y0 - projY);
     }
 }

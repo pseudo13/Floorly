@@ -19,9 +19,17 @@ import java.util.*;
 @Singleton
 public class HanauDataBean {
 
-    // Absoluter Pfad zum Monorepo/data/ Verzeichnis (Liberty startet im backend/, sucht aber Daten im root data/)
-    private static final String BASE_PATH = System.getenv("HANAU_DATA_PATH") != null
-            ? System.getenv("HANAU_DATA_PATH") : "C:/data/hanau/";
+    // Datenverzeichnis: zuerst Umgebungsvariable HANAU_DATA_PATH, sonst default
+    private static final String BASE_PATH;
+
+    static {
+        String env = System.getenv("HANAU_DATA_PATH");
+        if (env != null && !env.isEmpty()) {
+            BASE_PATH = env.endsWith("/") ? env : env + "/";
+        } else {
+            BASE_PATH = "C:/data/hanau/";
+        }
+    }
 
     private static volatile HanauDataBean instance;
     private List<Store> stores;
@@ -29,16 +37,26 @@ public class HanauDataBean {
     private boolean loaded = false;
 
     public static HanauDataBean getInstance() {
-        if (instance == null) synchronized (HanauDataBean.class) {
-            if (instance == null) instance = new HanauDataBean();
-        }
+        if (instance == null)
+            synchronized (HanauDataBean.class) {
+                if (instance == null)
+                    instance = new HanauDataBean();
+            }
         return instance;
     }
 
-    private HanauDataBean() {}
+    private HanauDataBean() {
+    }
 
-    public List<Store> getStores() { loadIfNecessary(); return stores; }
-    public List<Building> getBuildings() { loadIfNecessary(); return buildings; }
+    public List<Store> getStores() {
+        loadIfNecessary();
+        return stores;
+    }
+
+    public List<Building> getBuildings() {
+        loadIfNecessary();
+        return buildings;
+    }
 
     /** Pre-computed store results with building associations and estimates */
     public List<Map<String, Object>> getStoreResults() {
@@ -47,14 +65,21 @@ public class HanauDataBean {
     }
 
     private synchronized void loadIfNecessary() {
-        if (loaded) return;
+        if (loaded)
+            return;
         load();
         loaded = true;
     }
 
     private void load() {
-        System.out.println("[CDI] Laden von OSM Stores aus: " + BASE_PATH + "json/hanau_shops.json");
         File shopsJson = new File(BASE_PATH + "json/hanau_shops.json");
+        System.out.println("[CDI] Laden von OSM Stores aus: " + shopsJson.getAbsolutePath());
+        System.out.println("[CDI] Shops JSON existiert: " + shopsJson.exists());
+        if (!shopsJson.exists()) {
+            System.err.println("[!] BASE_PATH='" + BASE_PATH + "' — json/hanau_shops.json fehlt!");
+            stores = Collections.emptyList();
+            return;
+        }
         StoreLoader loader = new StoreLoader();
         stores = loader.load(shopsJson);
         System.out.println("  [" + (stores.isEmpty() ? "WARNUNG" : "OK") + "] Stores gefunden: " + stores.size());
@@ -87,21 +112,25 @@ public class HanauDataBean {
             String shopType = m.store.getShopType() != null ? m.store.getShopType() : "supermarket";
             String shopTypeLower = shopType.toLowerCase();
 
-            // Start with CityGML UTM footprint area; fall back to type-based defaults if missing
+            // Start with CityGML UTM footprint area; fall back to type-based defaults if
+            // missing
             double bArea = m.building.getFootprintAreaM2();
             if (bArea <= 0) {
-                if (shopTypeLower.matches(".*(discount|discounter).*")) bArea = 600;
-                else if (shopTypeLower.matches(".*(grosshandel|wholesale).*")) bArea = 1200;
-                else if (shopTypeLower.matches(".*(deli|feinkost).*")) bArea = 150;
-                else bArea = 800;
+                if (shopTypeLower.matches(".*(discount|discounter).*"))
+                    bArea = 600;
+                else if (shopTypeLower.matches(".*(grosshandel|wholesale).*"))
+                    bArea = 1200;
+                else if (shopTypeLower.matches(".*(deli|feinkost).*"))
+                    bArea = 150;
+                else
+                    bArea = 800;
             }
 
             est.calculate(
-                m.building.getId(),
-                m.store.getName() != null ? m.store.getName() : "Unbekannt",
-                bArea, // footprint from CityGML UTM area (meters) with type-based fallback
-                floors, floorH, shopType
-            );
+                    m.building.getId(),
+                    m.store.getName() != null ? m.store.getName() : "Unbekannt",
+                    bArea, // footprint from CityGML UTM area (meters) with type-based fallback
+                    floors, floorH, shopType);
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("store", storeToJson(m.store));
@@ -113,10 +142,11 @@ public class HanauDataBean {
             // Log first 3 stores for debugging
             if (count < 3) {
                 String st = m.store.getShopType() != null ? m.store.getShopType() : "null";
-                System.out.println(String.format("[Bean] store=%s type=%s bldgId=%s footprintM2=%.0f floors=%d salesArea=%.0f revenue=%.0f",
-                    m.store.getName(), st, m.building.getId(),
-                    est.getBuildingFootprintAreaM2(), est.getEstimatedFloors(),
-                    est.getSalesAreaM2(), est.getAnnualRevenueMostLikely()));
+                System.out.println(String.format(
+                        "[Bean] store=%s type=%s bldgId=%s footprintM2=%.0f floors=%d salesArea=%.0f revenue=%.0f",
+                        m.store.getName(), st, m.building.getId(),
+                        est.getBuildingFootprintAreaM2(), est.getEstimatedFloors(),
+                        est.getSalesAreaM2(), est.getAnnualRevenueMostLikely()));
             }
         }
         return results;
@@ -131,15 +161,20 @@ public class HanauDataBean {
                 double dx = (store.getLon() - bld.getCentroidLon()) * 111320 * Math.cos(Math.toRadians(store.getLat()));
                 double dy = (store.getLat() - bld.getCentroidLat()) * 111320;
                 double dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < minDist) { minDist = dist; closest = bld; }
+                if (dist < minDist) {
+                    minDist = dist;
+                    closest = bld;
+                }
             }
-            if (closest != null) matches.add(new StoreBuildingMatch(store, closest, minDist));
+            if (closest != null)
+                matches.add(new StoreBuildingMatch(store, closest, minDist));
         }
         return matches;
     }
 
     private int estimateFloors(Double heightM) {
-        if (heightM == null || heightM <= 0) return 2;
+        if (heightM == null || heightM <= 0)
+            return 2;
         return Math.max(1, (int) Math.ceil(heightM / 3.5));
     }
 
@@ -158,7 +193,8 @@ public class HanauDataBean {
     }
 
     private Map<String, Object> buildingToJson(Building b) {
-        if (b == null) return null;
+        if (b == null)
+            return null;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", b.getId());
         m.put("height_lo_d2", b.getLoft2HeightM());
@@ -183,41 +219,42 @@ public class HanauDataBean {
     private Map<String, Object> salesEstimateToJson(SalesEstimate e) {
         double ml = e.getSalesAreaM2();
         return Map.of(
-            "area_min_m2", Math.round(ml * 0.85 * 100.0) / 100.0,
-            "area_most_likely_m2", ml,
-            "area_max_m2", Math.round(ml * 1.15 * 100.0) / 100.0,
-            "gross_floor_area_m2", e.getGrossFloorAreaM2(),
-            "footprint_area_m2", e.getBuildingFootprintAreaM2(),
-            "estimated_floors", e.getEstimatedFloors(),
-            "retail_factor", e.getRetailFactor(),
-            "retail_format", e.getRetailFormat(),
-            "floor_height_used_m", e.getFloorHeightUsedM(),
-            "explanation", e.getExplanation()
-        );
+                "area_min_m2", Math.round(ml * 0.85 * 100.0) / 100.0,
+                "area_most_likely_m2", ml,
+                "area_max_m2", Math.round(ml * 1.15 * 100.0) / 100.0,
+                "gross_floor_area_m2", e.getGrossFloorAreaM2(),
+                "footprint_area_m2", e.getBuildingFootprintAreaM2(),
+                "estimated_floors", e.getEstimatedFloors(),
+                "retail_factor", e.getRetailFactor(),
+                "retail_format", e.getRetailFormat(),
+                "floor_height_used_m", e.getFloorHeightUsedM(),
+                "explanation", e.getExplanation());
     }
 
     private Map<String, Object> revenueEstimateToJson(SalesEstimate e) {
         double salesArea = e.getSalesAreaM2(); // use actual calculated sales area
         double revenueLikely = salesArea * e.getRevenuePerSqmYear();
         return Map.of(
-            "sales_area_m2", salesArea,
-            "productivity_per_sqm", e.getRevenuePerSqmYear(),
-            "source_operator", "",
-            // min=70%, max=130% vom gleichen Basiswert
-            "annual_revenue_min", Math.round(revenueLikely * 0.7),
-            "annual_revenue_most_likely", Math.round(revenueLikely),
-            "annual_revenue_max", Math.round(revenueLikely * 1.3),
-            "explanation", "Estimated using industry benchmark: EUR " + String.format("%,.0f", e.getRevenuePerSqmYear()) + "/m2/year"
-        );
+                "sales_area_m2", salesArea,
+                "productivity_per_sqm", e.getRevenuePerSqmYear(),
+                "source_operator", "",
+                // min=70%, max=130% vom gleichen Basiswert
+                "annual_revenue_min", Math.round(revenueLikely * 0.7),
+                "annual_revenue_most_likely", Math.round(revenueLikely),
+                "annual_revenue_max", Math.round(revenueLikely * 1.3),
+                "explanation", "Estimated using industry benchmark: EUR "
+                        + String.format("%,.0f", e.getRevenuePerSqmYear()) + "/m2/year");
     }
 
     private File[] getTiffFiles(String dirPath) {
         File tiffDir = new File(dirPath);
-        if (!tiffDir.exists()) return new File[0];
+        if (!tiffDir.exists())
+            return new File[0];
         return tiffDir.listFiles((d, name) -> name.matches(".*\\.(tif|tiff)$")) != null
                 ? tiffDir.listFiles((d, name) -> name.matches(".*\\.(tif|tiff)$"))
                 : new File[0];
     }
 
-    public record StoreBuildingMatch(Store store, Building building, double distanceM) {}
+    public record StoreBuildingMatch(Store store, Building building, double distanceM) {
+    }
 }

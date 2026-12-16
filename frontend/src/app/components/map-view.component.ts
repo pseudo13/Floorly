@@ -463,7 +463,6 @@ export class MapViewComponent implements OnDestroy {
     this.buildingLayerGroup = L.featureGroup();
 
     // Load GeoJSON and populate layers.
-
     await this.loadMapData(el);
 
     if (this.destroyed || !this.mapInstance) return;
@@ -484,8 +483,8 @@ export class MapViewComponent implements OnDestroy {
     const bounds = this.storeLayerGroup.getBounds();
 
     if (bounds) {
-      const sw = bounds.getSouthWest();
-      const ne = bounds.getNorthEast();
+      const sw = bounds.getSouthWest?.() || { lat: NaN, lng: NaN };
+      const ne = bounds.getNorthEast?.() || { lat: NaN, lng: NaN };
       const inHanauRange =
         Number.isFinite(sw.lat) &&
         Number.isFinite(sw.lng) &&
@@ -560,7 +559,7 @@ export class MapViewComponent implements OnDestroy {
     }
 
     try {
-      const data = await firstValueFrom(this.apiService.getMapGeoJSON());
+      const data = await firstValueFrom(this.apiService.getMapGeoJSON()).catch(console.error);
 
       if (this.destroyed || !data?.features) {
         console.warn('[Map] No GeoJSON features found');
@@ -588,15 +587,23 @@ export class MapViewComponent implements OnDestroy {
         const store = asStoreFootprintProps(props);
 
         if (store) {
-          const ring = getLargestOuterRing(feature);
+          // Backend may provide centroid directly — skip polygon math for new endpoints.
+          let lat: number, lon: number;
 
-          if (!ring) {
-            invalidCount++;
-            console.warn('[Map] Invalid store geometry:', store.name);
-            continue;
+          const centroid = props['centroid'] as [number, number] | undefined;
+          if (centroid && Array.isArray(centroid)) {
+            lon = centroid[0];
+            lat = centroid[1];
+          } else {
+            // Fallback for old backends without centroid field.
+            const ring = getLargestOuterRing(feature);
+            if (!ring) {
+              invalidCount++;
+              console.warn('[Map] Invalid store geometry:', store.name);
+              continue;
+            }
+            [lat, lon] = computeCentroid(ring);
           }
-
-          const [lat, lon] = computeCentroid(ring);
 
           if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
             invalidCount++;
